@@ -24,14 +24,15 @@ def test_parseo_pasa_a_base_cero():
     caso = parsear_caso(ETAPA0)
     assert caso.mochila.t == (5, 8, 6, 4) and caso.mochila.B == 6
     assert caso.cobertura.conjuntos[0] == frozenset({0, 1, 2})  # categorías 1,2,3 -> 0,1,2
-    assert not caso.ponderado and caso.cobertura.a == (1,) * 5
+    assert caso.cobertura_costos is None and caso.cobertura.a == (1,) * 5
 
 
-def test_costos_activan_la_variante_a1():
+def test_costos_agregan_la_variante_a1_sin_reemplazar_la_parte2():
     d = json.loads(json.dumps(ETAPA0))
     d["parte2"]["costos"] = [3, 1, 1, 2, 5]
     caso = parsear_caso(d)
-    assert caso.ponderado and caso.cobertura.a == (3, 1, 1, 2, 5)
+    assert caso.cobertura_costos.a == (3, 1, 1, 2, 5)
+    assert caso.cobertura.a == (1,) * 5 and caso.cobertura.conjuntos == caso.cobertura_costos.conjuntos
 
 
 @pytest.mark.parametrize("mutar, texto", [
@@ -114,7 +115,9 @@ def test_tiempo_positivo_y_repeticiones():
 def test_a1_traza_con_razon_y_cota():
     d = json.loads(json.dumps(ETAPA0))
     d["parte2"] = {"r": 4, "conjuntos": [[1, 2, 3, 4], [1, 2], [3, 4]], "costos": [10, 1, 1]}
-    res = resolver_caso(parsear_caso(d), repeticiones=2)["parte2"]
+    todo = resolver_caso(parsear_caso(d), repeticiones=2)
+    assert todo["parte2"]["resultado"]["cantidad"] == 1  # Parte 2: basta la interacción 1, sin mirar costos
+    res = todo["variante_a1"]
     assert res["entrada"]["variante"] == "A1 (costos)"
     assert res["resultado"]["costo_total"] == 2 and res["verificacion"]["optimo"] == 2
     assert res["traza"]["pasos"][0]["razon_a_sobre_nuevas"] == 0.5

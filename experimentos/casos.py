@@ -12,8 +12,8 @@ Formato de entrada (índices de etapas, interacciones y categorías en BASE 1, c
     }
 
 - ``parte1`` y ``parte2`` son opcionales (se resuelve la que venga), pero debe haber al menos una.
-- ``costos`` (opcional) activa la Variante A1 (auditoría ponderada por costo, a_j ≥ 1);
-  sin él, cada interacción cuesta 1 (Parte 2 original).
+- La Parte 2 (mínima cantidad de interacciones, a_j = 1) se resuelve SIEMPRE.
+- ``costos`` (opcional) agrega, aparte, la Variante A1 (auditoría ponderada por costo, a_j ≥ 1).
 - ``conjuntos[j]`` lista las categorías (1..r) que cubre la interacción j+1.
 
 Formato del docente (G3, se detecta por la clave ``etapas``)::
@@ -24,16 +24,20 @@ Formato del docente (G3, se detecta por la clave ``etapas``)::
      "categorias_riesgo": [{"id": "R01", "categoria": "sesgo", "importancia": 4}, ...],
      "etapas": [{"id": "E01", "duracion_normal": 18, "costo_aceleracion": 7,
                  "reduccion_tiempo_si_acelera": 5,
-                 "variaciones_auditoria": [{"id": "parcial", "costo": 3, "riesgos_cubiertos": ["R01"]}, ...]}]}
+                 "variaciones_auditoria": [{"id": "parcial", "costo": 3, "riesgos_cubiertos": ["R01"]}, ...],
+                 "riesgos_cubiertos_auditoria_completa": ["R01", ...]}]}
 
 Se convierte a las mismas instancias del núcleo así:
 - Parte 1: t_i = duracion_normal, c_i = costo_aceleracion, d_i = reduccion_tiempo_si_acelera, B = presupuesto_aceleracion_B.
   ``flujo`` se valida como DAG; si es una cadena en serie la Mochila es exacta (Parte 1), y si no, la duración
   es la ruta crítica y se resuelve la Variante C (``Caso.aristas``, ``Caso.es_cadena``).
-- Parte 2 (Variante A1): cada VARIACIÓN de auditoría de cada etapa es una interacción (S_j = riesgos_cubiertos,
-  a_j = costo); las categorías son los riesgos y w_k = importancia. De cada etapa se audita como máximo
-  UNA variación (``grupo_interaccion``). ``riesgos_cubiertos_auditoria_completa`` es redundante y se ignora.
-- Variante B: si viene ``presupuesto_conjunto_aceleracion_y_auditoria`` (cobertura obligatoria + Mochila con el resto).
+- Las categorías son los riesgos y w_k = importancia.
+- Parte 2 (``Caso.cobertura``): cada ETAPA auditable es una interacción, S_j = ``riesgos_cubiertos_auditoria_completa``
+  (si falta, la unión de sus variaciones) y a_j = 1: se minimiza la cantidad de interacciones.
+- Variante A1 (``Caso.cobertura_costos``): cada VARIACIÓN de auditoría es una interacción (S_j = riesgos_cubiertos,
+  a_j = costo). Es Set Cover ponderado estándar, sin restricciones entre variaciones, para que valga la cota H_d.
+- Variante B: si viene ``presupuesto_conjunto_aceleracion_y_auditoria`` (cobertura ponderada obligatoria + Mochila
+  con el resto).
 
 Cualquier incumplimiento lanza ``CasoInvalido`` con un mensaje que dice qué campo falla.
 """
@@ -62,12 +66,12 @@ class Caso:
     id: str
     descripcion: str
     mochila: InstanciaMochila | None
-    cobertura: InstanciaSetCover | None
-    ponderado: bool  # True si el caso trae ``costos`` (Variante A1)
+    cobertura: InstanciaSetCover | None  # Parte 2: a_j = 1 (mínima cantidad de interacciones)
+    cobertura_costos: InstanciaSetCover | None = None  # Variante A1: a_j = costo; None si el caso no trae costos
     nombres_etapas: tuple[str, ...] = ()
-    nombres_interacciones: tuple[str, ...] = ()
+    nombres_interacciones: tuple[str, ...] = ()  # interacciones de la Parte 2
+    nombres_variaciones: tuple[str, ...] = ()  # interacciones de la Variante A1
     nombres_categorias: tuple[str, ...] = ()
-    grupo_interaccion: tuple[int, ...] = ()  # etapa (0-based) de cada interacción; de cada grupo, a lo sumo una
     presupuesto_conjunto: int | None = None  # B de la Variante B (aceleración + auditoría)
     aristas: tuple[tuple[int, int], ...] = ()  # precedencias del flujo (0-based); vacío si el caso no trae flujo
     es_cadena: bool = True  # False si el flujo es un DAG general (entonces aplica la Variante C, no la Mochila)
@@ -104,7 +108,8 @@ def _parte1(d: dict, id_caso: str) -> InstanciaMochila:
     return InstanciaMochila(t=tuple(t), c=tuple(c), d=tuple(dd), B=B)
 
 
-def _parte2(d: dict, id_caso: str) -> tuple[InstanciaSetCover, bool]:
+def _parte2(d: dict, id_caso: str) -> tuple[InstanciaSetCover, InstanciaSetCover | None]:
+    """Devuelve (instancia de la Parte 2 con a_j = 1, instancia A1 con los costos o None)."""
     for clave in ("r", "conjuntos"):
         if clave not in d:
             raise CasoInvalido(f"{id_caso}: parte2 sin el campo '{clave}'")
@@ -118,12 +123,14 @@ def _parte2(d: dict, id_caso: str) -> tuple[InstanciaSetCover, bool]:
             if k > r:
                 raise CasoInvalido(f"{id_caso}: interacción {j}: categoría {k} fuera de 1..{r}")
         conjuntos.append(frozenset(k - 1 for k in cats))
-    ponderado = "costos" in d
-    costos = _lista_enteros(d["costos"], "parte2.costos", 1) if ponderado else [1] * len(conjuntos)
+    base = InstanciaSetCover(r=r, conjuntos=tuple(conjuntos), a=(1,) * len(conjuntos), w=(1,) * r)
+    if "costos" not in d:
+        return base, None
+    costos = _lista_enteros(d["costos"], "parte2.costos", 1)
     if len(costos) != len(conjuntos):
         raise CasoInvalido(f"{id_caso}: parte2.costos tiene {len(costos)} valores y hay "
                            f"{len(conjuntos)} interacciones")
-    return InstanciaSetCover(r=r, conjuntos=tuple(conjuntos), a=tuple(costos), w=(1,) * r), ponderado
+    return base, InstanciaSetCover(r=r, conjuntos=base.conjuntos, a=tuple(costos), w=base.w)
 
 
 def _texto(valor, campo: str) -> str:
@@ -188,6 +195,16 @@ def _leer_flujo(ids: list[str], flujo, id_caso: str) -> tuple[tuple[tuple[int, i
     return tuple(aristas), es_cadena
 
 
+def _riesgos(valor, idx_cat: dict[str, int], donde: str) -> frozenset[int]:
+    """Lista de ids de riesgo -> conjunto de índices 0-based de categorías."""
+    if not isinstance(valor, list):
+        raise CasoInvalido(f"{donde} debe ser una lista")
+    for rid in valor:
+        if rid not in idx_cat:
+            raise CasoInvalido(f"{donde}: riesgo inexistente {rid!r}")
+    return frozenset(idx_cat[rid] for rid in valor)
+
+
 def _formato_docente(datos: dict, id_caso: str) -> Caso:
     """Convierte el formato del docente (etapas + variaciones de auditoría) a las instancias del núcleo."""
     par = _objeto(datos.get("parametros", {}), f"{id_caso}: parametros")
@@ -221,7 +238,8 @@ def _formato_docente(datos: dict, id_caso: str) -> Caso:
                            f"pero hay {len(categorias)} categorías")
 
     ids, t, c, dd = [], [], [], []
-    conjuntos, costos, nombres_int, grupos = [], [], [], []
+    completas, nombres_base = [], []  # Parte 2: una interacción por etapa auditable
+    conjuntos, costos, nombres_var = [], [], []  # Variante A1: una interacción por variación
     for i, e in enumerate(etapas):
         e = _objeto(e, f"{id_caso}: etapas[{i + 1}]")
         _requerir(e, ("id", "duracion_normal", "costo_aceleracion", "reduccion_tiempo_si_acelera"), f"{id_caso}: etapas[{i + 1}]")
@@ -235,6 +253,7 @@ def _formato_docente(datos: dict, id_caso: str) -> Caso:
         if dd[-1] > t[-1]:
             raise CasoInvalido(f"{id_caso}: etapa {eid}: reducción ({dd[-1]}) no puede superar la duración ({t[-1]})")
         vistas: set[str] = set()
+        union: frozenset[int] = frozenset()
         for v in e.get("variaciones_auditoria", []):
             v = _objeto(v, f"{eid}.variaciones_auditoria")
             _requerir(v, ("id", "costo", "riesgos_cubiertos"), f"{id_caso}: {eid}.variaciones_auditoria")
@@ -242,25 +261,32 @@ def _formato_docente(datos: dict, id_caso: str) -> Caso:
             if vid in vistas:
                 raise CasoInvalido(f"{id_caso}: etapa {eid}: variación repetida {vid!r}")
             vistas.add(vid)
-            riesgos = v["riesgos_cubiertos"]
-            if not isinstance(riesgos, list):
-                raise CasoInvalido(f"{id_caso}: {eid} {vid}: riesgos_cubiertos debe ser una lista")
-            for rid in riesgos:
-                if rid not in idx_cat:
-                    raise CasoInvalido(f"{id_caso}: {eid} {vid}: riesgo inexistente {rid!r}")
-            conjuntos.append(frozenset(idx_cat[rid] for rid in riesgos))
+            cubre = _riesgos(v["riesgos_cubiertos"], idx_cat, f"{id_caso}: {eid} {vid}: riesgos_cubiertos")
+            union |= cubre
+            conjuntos.append(cubre)
             costos.append(_entero(v["costo"], f"{eid} {vid}.costo", 1))
-            nombres_int.append(f"{eid} {vid}")
-            grupos.append(i)
+            nombres_var.append(f"{eid} {vid}")
+        if "riesgos_cubiertos_auditoria_completa" in e:
+            completas.append(_riesgos(e["riesgos_cubiertos_auditoria_completa"], idx_cat,
+                                      f"{id_caso}: {eid}: riesgos_cubiertos_auditoria_completa"))
+            nombres_base.append(eid)
+        elif vistas:
+            completas.append(union)
+            nombres_base.append(eid)
     aristas, es_cadena = _leer_flujo(ids, datos["flujo"], id_caso) if "flujo" in datos else ((), True)
 
     mochila = InstanciaMochila(t=tuple(t), c=tuple(c), d=tuple(dd), B=B)
-    cobertura = None
+    cobertura = cobertura_costos = None
+    if completas and categorias:
+        cobertura = InstanciaSetCover(r=len(categorias), conjuntos=tuple(completas), a=(1,) * len(completas),
+                                      w=tuple(pesos))
     if conjuntos and categorias:
-        cobertura = InstanciaSetCover(r=len(categorias), conjuntos=tuple(conjuntos), a=tuple(costos), w=tuple(pesos))
+        cobertura_costos = InstanciaSetCover(r=len(categorias), conjuntos=tuple(conjuntos), a=tuple(costos),
+                                             w=tuple(pesos))
     return Caso(id=id_caso, descripcion=str(datos.get("descripcion", "")), mochila=mochila, cobertura=cobertura,
-                ponderado=True, nombres_etapas=tuple(ids), nombres_interacciones=tuple(nombres_int),
-                nombres_categorias=tuple(str(cat["id"]) for cat in categorias), grupo_interaccion=tuple(grupos),
+                cobertura_costos=cobertura_costos, nombres_etapas=tuple(ids),
+                nombres_interacciones=tuple(nombres_base), nombres_variaciones=tuple(nombres_var),
+                nombres_categorias=tuple(str(cat["id"]) for cat in categorias),
                 presupuesto_conjunto=conjunto, aristas=aristas, es_cadena=es_cadena)
 
 
@@ -274,9 +300,9 @@ def parsear_caso(datos: dict, nombre_por_defecto: str = "caso") -> Caso:
     if "parte1" not in datos and "parte2" not in datos:
         raise CasoInvalido(f"{id_caso}: debe traer 'parte1' o 'parte2'")
     mochila = _parte1(datos["parte1"], id_caso) if "parte1" in datos else None
-    cobertura, ponderado = (_parte2(datos["parte2"], id_caso) if "parte2" in datos else (None, False))
+    cobertura, cobertura_costos = (_parte2(datos["parte2"], id_caso) if "parte2" in datos else (None, None))
     return Caso(id=id_caso, descripcion=str(datos.get("descripcion", "")), mochila=mochila,
-                cobertura=cobertura, ponderado=ponderado)
+                cobertura=cobertura, cobertura_costos=cobertura_costos)
 
 
 def cargar_caso(ruta: Path) -> Caso:

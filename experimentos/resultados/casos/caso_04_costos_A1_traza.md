@@ -7,7 +7,7 @@ Variante A1: la auditoría tiene costo a_j por interacción (minimizar el costo 
 - Entrada: n = 16 etapas, presupuesto B = 60.
 - **Etapas aceleradas: {2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16}** · costo 59 / 60
 - Duración: 108 → **67** (reducción 41).
-- Tiempo: **0.000076 s** (mediana de 7 repeticiones; mín 0.000075, máx 0.000084). T(n, B) = O(n·B), pseudo-polinomial; 1037 celdas.
+- Tiempo: **0.000064 s** (mediana de 7 repeticiones; mín 0.000062, máx 0.000068). T(n, B) = O(n·B), pseudo-polinomial; 1037 celdas.
 
 - Verificación con fuerza bruta (2^n): reducción óptima 41 ✔ coincide
 
@@ -59,11 +59,28 @@ Se compara no acelerar la etapa i (DP[i−1][b]) con acelerarla (DP[i−1][b−c
 | 2 | 3 | 0 | 6 | 6 | acelerar | 1 |
 | 1 | 1 | 0 | — | 0 | no acelerar | 1 |
 
-## Parte 2 — Cobertura de auditoría (A1 (costos))
+## Parte 2 — Cobertura mínima de auditoría (menor cantidad)
 
-- Entrada: 12 interacciones, 10 categorías (d = 7).
-- Tiempo: **0.000010 s** (mediana de 7 repeticiones). T(n, r) = O(n·r²).
-- **Interacciones auditadas: {1, 3, 5, 12}** (orden de elección: ['1', '3', '12', '5']) · cantidad 4 · costo total 10.
+- Entrada: n = 12 interacciones, r = 10 categorías (d = 7).
+- Tiempo: **0.000007 s** (mediana de 7 repeticiones). factibilidad O(n·r); T(n, r) = O(n·r·min(n, r)).
+- **Interacciones auditadas: {2, 5, 8}** (orden de elección: 5, 2, 8) · cantidad 3.
+- Cobertura: 10/10 categorías (completa).
+- Cota: G ≤ H_d · óptimo (Johnson 1974; Chvátal 1979) · H_d = 2.593 · H_r = 2.929.
+- Verificación con exacto por fuerza bruta: óptimo = 3 ({1, 2, 8}); razón voraz/óptimo = 1.000; cumple la cota H_d.
+
+### Elecciones del voraz
+
+| paso | interacción | categorías nuevas | #nuevas | cubiertas | pendientes |
+|---|---|---|---|---|---|
+| 1 | 5 | {1, 2, 4, 5, 6, 8, 9} | 7 | 7 | 3 |
+| 2 | 2 | {3, 7} | 2 | 9 | 1 |
+| 3 | 8 | {10} | 1 | 10 | 0 |
+
+## Variante A1 — cobertura ponderada por costo de auditoría
+
+- Entrada: n = 12 interacciones, r = 10 categorías (d = 7).
+- Tiempo: **0.000009 s** (mediana de 7 repeticiones). factibilidad O(n·r); T(n, r) = O(n·r·min(n, r)).
+- **Interacciones auditadas: {1, 3, 5, 12}** (orden de elección: 1, 3, 12, 5) · cantidad 4 · costo total 10.
 - Cobertura: 10/10 categorías (completa).
 - Cota: G ≤ H_d · óptimo (Chvátal, 1979) · H_d = 2.593 · H_r = 2.929.
 - Verificación con exacto por fuerza bruta: óptimo = 9 ({3, 5, 12}); razón voraz/óptimo = 1.111; cumple la cota H_d.

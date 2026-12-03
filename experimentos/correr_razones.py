@@ -5,6 +5,7 @@ Escribe en resultados/:
 - razon_set_cover_adv.csv: familia adversarial (el voraz se aleja del óptimo ~ log r)
 - razon_dag.csv          : heurística vs. exacto en DAG pequeños
 - razon_combinado.csv    : heurística vs. exacto en la Variante B
+- razon_variante_b.csv   : Variante B con cobertura obligatoria; reducción perdida por cubrir con el voraz
 
 Uso:  python -m experimentos.correr_razones [--rapido]
 """
@@ -14,17 +15,20 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from core.combinado import combinado_exacto, combinado_heuristica
+from core.combinado import combinado_exacto, combinado_heuristica, perdida_voraz
 from core.dag import dag_exacto, dag_heuristica
 from core.generadores import (
     generar_combinada,
     generar_dag,
+    generar_mochila,
     generar_set_cover,
     generar_set_cover_adversarial,
 )
-from core.instancias import InstanciaCombinada
+from core.instancias import InstanciaCombinada, InstanciaMochila
+from core.mochila import construir_tabla_dp
 from core.set_cover import (
     cobertura_exacta,
+    cobertura_exacta_mascaras,
     cobertura_exacta_ponderada,
     cobertura_voraz,
     cobertura_voraz_ponderada,
@@ -37,6 +41,51 @@ SEMILLA = 7000
 
 def _razon(heur: float, opt: float) -> float:
     return 1.0 if opt == 0 else heur / opt
+
+
+COLUMNAS_PERDIDA = [
+    "semilla", "n", "N", "r", "d", "H_d", "holgura", "B", "a_estrella", "a_voraz", "razon_a", "factible_voraz",
+    "reduccion_exacta", "reduccion_voraz", "duracion_exacta", "duracion_voraz", "perdida", "perdida_pct",
+    "cota_con_a_estrella", "cota_sin_a_estrella",
+]
+
+
+def filas_perdida_variante_b(tamanos: list[int], semillas: int, holguras: tuple[float, ...],
+                             r: int = 12) -> list[dict]:
+    """Variante B con cobertura obligatoria: cuánto se pierde al cubrir con el voraz ponderado.
+
+    Por instancia (n etapas, N = n interacciones) se calculan a* (máscaras), a_g (voraz) y UNA sola tabla
+    DP; su última fila da todos los presupuestos B = a* + ⌊holgura · Σc⌋ (holgura = 0: justo a*).
+    ``perdida_pct`` es la pérdida como porcentaje de la reducción exacta. Las celdas quedan vacías cuando
+    la cobertura voraz no cabe en B.
+    """
+    filas: list[dict] = []
+    for n in tamanos:
+        for s in range(semillas):
+            semilla = SEMILLA + 1000 * n + s
+            cadena = generar_mochila(n, semilla=semilla)
+            cob = generar_set_cover(n, r, semilla=semilla + 500_000, prob=0.25, a_max=9)
+            a_estrella = cobertura_exacta_mascaras(cob).costo  # el generador garantiza factibilidad
+            a_voraz = cobertura_voraz_ponderada(cob).costo
+            d = max(len(c) for c in cob.conjuntos)
+            suma_c = sum(cadena.c)
+            presupuestos = [a_estrella + int(h * suma_c) for h in holguras]
+            maximo = max(presupuestos)
+            fila = construir_tabla_dp(InstanciaMochila(t=cadena.t, c=cadena.c, d=cadena.d, B=maximo))[n]
+            for holgura, B in zip(holguras, presupuestos):
+                p = perdida_voraz(fila, B, a_estrella, a_voraz, d)
+                cabe = p.perdida is not None
+                filas.append(dict(
+                    semilla=s, n=n, N=n, r=r, d=d, H_d=p.H_d, holgura=holgura, B=B, a_estrella=a_estrella,
+                    a_voraz=a_voraz, razon_a=a_voraz / a_estrella, factible_voraz=int(cabe),
+                    reduccion_exacta=p.reduccion_exacta, reduccion_voraz=p.reduccion_voraz if cabe else "",
+                    duracion_exacta=sum(cadena.t) - p.reduccion_exacta,
+                    duracion_voraz=sum(cadena.t) - p.reduccion_voraz if cabe else "",
+                    perdida=p.perdida if cabe else "",
+                    perdida_pct=100 * p.perdida / p.reduccion_exacta if cabe and p.reduccion_exacta else (0.0 if cabe else ""),
+                    cota_con_a_estrella=p.cota_con_a_estrella,
+                    cota_sin_a_estrella=p.cota_sin_a_estrella if cabe else ""))
+    return filas
 
 
 def main(rapido: bool = False, carpeta: Path = RESULTADOS) -> list[Path]:
@@ -102,6 +151,12 @@ def main(rapido: bool = False, carpeta: Path = RESULTADOS) -> list[Path]:
                               heuristica=h.objetivo, optimo=e.objetivo, razon=_razon(h.objetivo, e.objetivo)))
     rutas.append(carpeta / "razon_combinado.csv")
     escribir_csv(rutas[3], filas, cols_b)
+
+    # --- Variante B, cobertura obligatoria: pérdida por usar el voraz de cobertura
+    filas = filas_perdida_variante_b([10, 20, 30, 40, 50] if rapido else [10, 20, 40, 80, 160], semillas,
+                                     (0.0, 0.1, 0.25, 0.5))
+    rutas.append(carpeta / "razon_variante_b.csv")
+    escribir_csv(rutas[4], filas, COLUMNAS_PERDIDA)
     return rutas
 
 

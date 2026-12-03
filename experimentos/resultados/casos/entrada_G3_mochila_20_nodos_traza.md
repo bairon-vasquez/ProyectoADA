@@ -5,7 +5,7 @@
 - Entrada: n = 20 etapas, presupuesto B = 72.
 - **Etapas aceleradas: {E02, E03, E04, E06, E08, E12}** · costo 72 / 72
 - Duración: 501 → **446** (reducción 55).
-- Tiempo: **0.000095 s** (mediana de 7 repeticiones; mín 0.000092, máx 0.000103). T(n, B) = O(n·B), pseudo-polinomial; 1533 celdas.
+- Tiempo: **0.000099 s** (mediana de 7 repeticiones; mín 0.000092, máx 0.000109). T(n, B) = O(n·B), pseudo-polinomial; 1533 celdas.
 
 - Verificación con fuerza bruta (2^n): reducción óptima 55 ✔ coincide
 
@@ -65,15 +65,32 @@ Se compara no acelerar la etapa i (DP[i−1][b]) con acelerarla (DP[i−1][b−c
 | E02 | 12 | 5 | 9 | 9 | acelerar | 0 |
 | E01 | 0 | 0 | — | 0 | no acelerar | 0 |
 
-## Parte 2 — Cobertura de auditoría (A1 (costos))
+## Parte 2 — Cobertura mínima de auditoría (menor cantidad)
 
-- Entrada: 35 interacciones, 12 categorías (d = 4).
-- Tiempo: **0.000028 s** (mediana de 7 repeticiones). T(n, r) = O(n·r²).
-- **Interacciones auditadas: {E01 parcial, E11 completa, E12 completa, E13 completa, E18 parcial}** (orden de elección: ['E01 parcial', 'E12 completa', 'E13 completa', 'E11 completa', 'E18 parcial']) · cantidad 5 · costo total 25.
+- Entrada: n = 20 interacciones, r = 12 categorías (d = 4).
+- Tiempo: **0.000012 s** (mediana de 7 repeticiones). factibilidad O(n·r); T(n, r) = O(n·r·min(n, r)).
+- **Interacciones auditadas: {E01, E03, E06, E16}** (orden de elección: E01, E16, E06, E03) · cantidad 4.
+- Cobertura: 12/12 categorías (completa).
+- Cota: G ≤ H_d · óptimo (Johnson 1974; Chvátal 1979) · H_d = 2.083 · H_r = 3.103.
+- Verificación con exacto por DP sobre máscaras de categorías, O(n·2^r) con r = 12: óptimo = 4 ({E02, E03, E04, E05}); razón voraz/óptimo = 1.000; cumple la cota H_d.
+
+### Elecciones del voraz
+
+| paso | interacción | categorías nuevas | #nuevas | cubiertas | pendientes |
+|---|---|---|---|---|---|
+| 1 | E01 | {R01, R02, R03, R10} | 4 | 4 | 8 |
+| 2 | E16 | {R04, R05, R09, R12} | 4 | 8 | 4 |
+| 3 | E06 | {R07, R08, R11} | 3 | 11 | 1 |
+| 4 | E03 | {R06} | 1 | 12 | 0 |
+
+## Variante A1 — cobertura ponderada por costo de auditoría
+
+- Entrada: n = 35 interacciones, r = 12 categorías (d = 4).
+- Tiempo: **0.000026 s** (mediana de 7 repeticiones). factibilidad O(n·r); T(n, r) = O(n·r·min(n, r)).
+- **Interacciones auditadas: {E01 parcial, E11 completa, E12 completa, E13 completa, E18 parcial}** (orden de elección: E01 parcial, E12 completa, E13 completa, E11 completa, E18 parcial) · cantidad 5 · costo total 25.
 - Cobertura: 12/12 categorías (completa).
 - Cota: G ≤ H_d · óptimo (Chvátal, 1979) · H_d = 2.083 · H_r = 3.103.
-- Regla «a lo sumo una variación por etapa»: cumplida.
-- Verificación con exacto por DP sobre máscaras de categorías, O(N·2^r) con r = 12: óptimo = 24 ({E07 completa, E17 completa, E18 completa, E19 parcial}); razón voraz/óptimo = 1.042; cumple la cota H_d.
+- Verificación con exacto por DP sobre máscaras de categorías, O(n·2^r) con r = 12: óptimo = 24 ({E07 completa, E17 completa, E18 completa, E19 parcial}); razón voraz/óptimo = 1.042; cumple la cota H_d.
 
 ### Elecciones del voraz
 
@@ -88,7 +105,7 @@ Se compara no acelerar la etapa i (DP[i−1][b]) con acelerarla (DP[i−1][b−c
 ## Variante C — flujo como DAG (heurística de la ruta crítica)
 
 - Entrada: n = 20 etapas, m = 19 precedencias, B = 72 (cadena en serie). T(n, m) = O(n·(n+m)); sin garantía de optimalidad (docs/04).
-- Tiempo: **0.000066 s** (mediana de 7 repeticiones).
+- Tiempo: **0.000057 s** (mediana de 7 repeticiones).
 - Ruta crítica inicial: E01 → E02 → E03 → E04 → E05 → E06 → E07 → E08 → E09 → E10 → E11 → E12 → E13 → E14 → E15 → E16 → E17 → E18 → E19 → E20 (duración 501).
 - **Etapas aceleradas: {E02, E03, E04, E06, E08, E12}** · costo 72 / 72 · duración final **446**.
 
@@ -105,7 +122,7 @@ Se compara no acelerar la etapa i (DP[i−1][b]) con acelerarla (DP[i−1][b−c
 
 ## Variante B — presupuesto conjunto (la auditoría cubre todo; el resto acelera)
 
-- Presupuesto conjunto: 100. T = T_cobertura + O(n·B); exacto por máscaras O(N·2^r), voraz O(N·r²).
+- Presupuesto conjunto: 100. T = T_cobertura + O(n·B); exacto por máscaras O(N·2^r), voraz O(N·r·min(N, r)).
 
 - **Exacta (a* por máscaras + DP con B − a*)**: auditoría {E07 completa, E17 completa, E18 completa, E19 parcial} (costo 24), quedan 76 para acelerar {E03, E04, E06, E08, E12, E16}; costo total 100; duración final **443** (reducción 58).
 - **Con la cobertura voraz (a_g + DP con B − a_g)**: auditoría {E01 parcial, E11 completa, E12 completa, E13 completa, E18 parcial} (costo 25), quedan 75 para acelerar {E02, E03, E04, E06, E08, E10}; costo total 100; duración final **444** (reducción 57).

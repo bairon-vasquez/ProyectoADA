@@ -15,7 +15,7 @@ Este manual describe la solución base: los algoritmos, la estructura del códig
 La solución base resuelve las dos partes del proyecto:
 
 - **Parte 1:** aceleración óptima de una cadena de n etapas bajo un presupuesto B (Mochila 0/1), con programación dinámica.
-- **Parte 2:** cobertura mínima de auditoría (Set Cover), con el algoritmo voraz.
+- **Parte 2:** cobertura mínima de auditoría (Set Cover: la menor cantidad de interacciones), con el algoritmo voraz.
 
 Además incluye, como trabajo adicional, la Variante A1 (auditoría ponderada por costo), las variantes B (presupuesto conjunto) y C (DAG), un conjunto de experimentos de validación y una aplicación para la sustentación. Esta entrega se centra en las dos partes base.
 
@@ -44,7 +44,7 @@ pip install -r requirements.txt
 | Parte 2 | Exacto por tamaño creciente (referencia) | `cobertura_exacta` | O(2^n·n·r) | Exacto |
 | Variante A1 | Voraz ponderado (menor a_j / nuevas) | `cobertura_voraz_ponderada` | O(n·r·min(n, r)) ⊆ O(n·r²) | ≤ H_d · óptimo |
 | Variante A1 | Exacto ponderado (referencia) | `cobertura_exacta_ponderada` | O(2^n·n·r) | Exacto |
-| Variante A1 | Exacto por máscaras de categorías (r pequeño, a lo sumo una opción por grupo) | `cobertura_exacta_mascaras` | O(n·2^r) | Exacto |
+| Parte 2 y A1 | Exacto por máscaras de categorías (r pequeño) | `cobertura_exacta_mascaras` | O(n·2^r) | Exacto |
 | Variante C | Heurística de la ruta crítica sobre el flujo (acelera en la ruta crítica la etapa de mejor d_i/c_i) | `core/dag.py` · `dag_heuristica` | O(n·(n+m)) | Sin garantía; se contrasta con la Mochila (cadena) o el exacto (n ≤ 16) |
 | Variante B | Cobertura de costo mínimo a\* + Mochila con B − a\* | `core/combinado.py` · `combinado_cobertura_obligatoria_mascaras` | O(n·2^r + n·B) | Exacto |
 
@@ -132,7 +132,7 @@ Dentro del código los índices son **base 0**; en los archivos de entrada y sal
 | `parte1.B` | entero ≥ 0 | Presupuesto total. |
 | `parte2.r` | entero ≥ 1 | Número de categorías de riesgo (1…r). |
 | `parte2.conjuntos` | lista de listas de enteros | Para cada interacción, las categorías (1…r) que cubre. |
-| `parte2.costos` | lista de enteros ≥ 1 (opcional) | Costo de auditar cada interacción. **Si está presente**, se resuelve la Variante A1 (minimizar el costo total); si no, cada interacción cuesta 1 (Parte 2 original). |
+| `parte2.costos` | lista de enteros ≥ 1 (opcional) | Costo de auditar cada interacción. La Parte 2 (menor cantidad) se resuelve siempre; **si este campo está presente**, además se resuelve aparte la Variante A1 (menor costo total). |
 
 Reglas: `parte1` y `parte2` son opcionales, pero debe venir al menos una. Todos los valores son enteros (no se aceptan decimales ni booleanos).
 
@@ -150,7 +150,8 @@ El lector reconoce automáticamente este formato por la presencia de la clave `e
     { "id": "E01", "duracion_normal": 18, "costo_aceleracion": 7, "reduccion_tiempo_si_acelera": 5,
       "variaciones_auditoria": [
         { "id": "parcial",  "costo": 3, "riesgos_cubiertos": ["R01", "R02"] },
-        { "id": "completa", "costo": 6, "riesgos_cubiertos": ["R01", "R02", "R03", "R10"] } ] }
+        { "id": "completa", "costo": 6, "riesgos_cubiertos": ["R01", "R02", "R03", "R10"] } ],
+      "riesgos_cubiertos_auditoria_completa": ["R01", "R02", "R03", "R10"] }
   ]
 }
 ```
@@ -159,14 +160,14 @@ El lector reconoce automáticamente este formato por la presencia de la clave `e
 |---|---|
 | `etapas[i].duracion_normal`, `costo_aceleracion`, `reduccion_tiempo_si_acelera` | t_i, c_i, d_i de la Parte 1 (enteros; c_i ≥ 1, d_i ≤ t_i) |
 | `parametros.presupuesto_aceleracion_B` | B de la Parte 1 |
-| cada elemento de `etapas[i].variaciones_auditoria` | una interacción de la Parte 2 (Variante A1): conjunto = `riesgos_cubiertos`, costo = `costo` (≥ 1). Se nombra «E01 parcial» |
+| `etapas[i].riesgos_cubiertos_auditoria_completa` | una interacción de la **Parte 2** por etapa, sin costo; se nombra «E01». Si falta, se usa la unión de las variaciones de la etapa |
+| cada elemento de `etapas[i].variaciones_auditoria` | una interacción de la **Variante A1**: conjunto = `riesgos_cubiertos`, costo = `costo` (≥ 1). Se nombra «E01 parcial» |
 | `categorias_riesgo[k].id` / `importancia` | categoría k de U y su peso w_k (≥ 1) |
 | `parametros.presupuesto_conjunto_aceleracion_y_auditoria` | presupuesto de la Variante B (opcional; si falta, no se ejecuta la Variante B) |
 | `flujo` | se valida como DAG (etapas existentes, sin ciclos, sin aristas repetidas ni autoaristas). Si es una **cadena en serie** se resuelve la Parte 1 (Mochila, exacta) y la heurística de la Variante C sirve de contraste; si tiene ramas, la Parte 1 y la Variante B se **omiten** (la duración es la ruta crítica) y se resuelve la Variante C |
 | `parametros.numero_etapas`, `numero_categorias_riesgo` | solo se verifican contra los tamaños reales de las listas |
-| `riesgos_cubiertos_auditoria_completa` | redundante con la variación `completa`: se ignora |
 
-Regla del modelo: de cada etapa se audita **a lo sumo una variación**. Los errores de este formato se reportan igual que en §5.1, por ejemplo `etapa repetida 'E01'`, `riesgo inexistente 'R99'`, `el flujo tiene un ciclo`.
+Parte 2 y Variante A1 son Cobertura de Conjuntos estándar: no se impone ninguna restricción entre las interacciones (tampoco «una variación por etapa»), para que las cotas H_d citadas valgan tal cual. Los errores de este formato se reportan igual que en §5.1, por ejemplo `etapa repetida 'E01'`, `riesgo inexistente 'R99'`, `el flujo tiene un ciclo`.
 
 **Errores.** Si un caso no cumple el formato, el ejecutor se detiene con un mensaje que indica el caso y el campo, por ejemplo:
 
@@ -207,9 +208,10 @@ Para cada caso se escriben cuatro archivos más un resumen común en la carpeta 
                            costo_acumulado, categorias_cubiertas, categorias_pendientes,
                            razon_a_sobre_nuevas (solo en A1)} ] },
     "verificacion": { "metodo", "optimo", "optimo_interacciones",
-                      "razon_voraz_sobre_optimo", "cumple_cota_Hd" }   (≤ 16 interacciones por fuerza bruta;
-                                                                       con grupos y r ≤ 20, por máscaras)
+                      "razon_voraz_sobre_optimo", "cumple_cota_Hd" }   (fuerza bruta si n ≤ 16;
+                                                                       si no, por máscaras si r ≤ 20)
   },
+  "variante_a1": { misma estructura que "parte2" },        (solo si el caso trae costos)
   "variante_c": {                         (solo si el caso trae `flujo`)
     "entrada": { "n", "m", "B", "es_cadena" },
     "resultado": { "etapas_aceleradas", "costo_usado", "duracion_inicial", "duracion_final",
@@ -225,23 +227,23 @@ Para cada caso se escriben cuatro archivos más un resumen común en la carpeta 
     "comparacion": { "a_estrella", "a_voraz", "razon_a_voraz_sobre_a_estrella",
                      "duracion_exacta", "duracion_voraz", "tiempo_perdido_por_exceso_de_auditoria" }
   },
-  "nombres": { "etapas", "interacciones", "categorias" }   (solo en el formato del docente)
+  "nombres": { "etapas", "interacciones", "variaciones", "categorias" }   (solo en el formato del docente)
 }
 ```
 
-Con el formato del docente, `resultado` incluye además listas con los ids originales (`etapas_aceleradas_nombres`, `interacciones_auditadas_nombres`) y `una_variacion_por_etapa` (`cumple`, `etapas_repetidas`, `interacciones_reparadas`, `costo_reparado`).
+Con el formato del docente, `resultado` incluye además listas con los ids originales (`etapas_aceleradas_nombres`, `interacciones_auditadas_nombres`).
 
-**`<id>_traza.md`**: la misma información en texto legible: etapas y costos, tabla DP completa (casos pequeños), tabla de reconstrucción paso a paso, y las elecciones del voraz; con flujo, la Variante C; con presupuesto conjunto, la Variante B.
+**`<id>_traza.md`**: la misma información en texto legible: etapas y costos, tabla DP completa (casos pequeños), tabla de reconstrucción paso a paso, y las elecciones del voraz de la Parte 2; con costos, la sección aparte de la Variante A1; con flujo, la Variante C; con presupuesto conjunto, la Variante B.
 
 **`<id>_dp.csv`**: la tabla DP[i][b] completa (filas i = 0…n, columnas b = 0…B); se omite si tiene más de 5000 celdas.
 
-**`<id>_tiempos.csv`**: una fila por repetición de cada algoritmo medido (Mochila, voraz de cobertura, heurística del DAG y Variante B exacta), con las columnas de `medir.COLUMNAS` (`algoritmo, barrido, n, parametro, valor_parametro, repeticion, tiempo_s, valor_solucion, extra`); `barrido` lleva el id del caso.
+**`<id>_tiempos.csv`**: una fila por repetición de cada algoritmo medido (Mochila, voraz de la Parte 2, voraz ponderado de A1, heurística del DAG y Variante B exacta), con las columnas de `medir.COLUMNAS` (`algoritmo, barrido, n, parametro, valor_parametro, repeticion, tiempo_s, valor_solucion, extra`); `barrido` lleva el id del caso.
 
-**`resumen_casos.csv`**: una fila por caso. Columnas: `caso, n_etapas, B, duracion_inicial, duracion_final, reduccion, costo_usado, etapas_aceleradas, tiempo_parte1_s, verif_parte1, interacciones, categorias, variante, tamano_cobertura, costo_cobertura, optimo, razon_voraz_optimo, tiempo_parte2_s, B_conjunto, duracion_b_exacta, duracion_b_voraz, duracion_variante_c` (`B_conjunto` y las dos `duracion_b_*` solo se llenan en los casos con Variante B; `duracion_variante_c`, en los que traen flujo).
+**`resumen_casos.csv`**: una fila por caso. Columnas: `caso, n_etapas, B, duracion_inicial, duracion_final, reduccion, costo_usado, etapas_aceleradas, tiempo_parte1_s, verif_parte1, interacciones, categorias, tamano_cobertura, optimo, razon_voraz_optimo, tiempo_parte2_s, a1_interacciones, a1_costo_voraz, a1_optimo, a1_razon, tiempo_a1_s, B_conjunto, duracion_b_exacta, duracion_b_voraz, duracion_variante_c` (`B_conjunto` y las dos `duracion_b_*` solo se llenan en los casos con Variante B; `duracion_variante_c`, en los que traen flujo).
 
 **Convenciones de la salida.** Etapas, interacciones y categorías en base 1 (en el formato del docente se muestran sus ids: E01, R01, «E12 completa»). Los tiempos son segundos (mediana de las repeticiones; se guardan también el mínimo y el máximo). `verif_parte1` vale `ok`, `omitida` (n > 20) o `FALLA` (no debería ocurrir).
 
-**Consola.** Una línea por caso con los tiempos de la Parte 1 y de la Parte 2.
+**Consola.** Una línea por caso con los tiempos de la Parte 1, la Parte 2 y la Variante A1.
 
 ---
 
@@ -289,7 +291,7 @@ streamlit run visualizacion/app.py        # aplicación de sustentación
 
 1. Copiar los archivos a la carpeta `casos/` (o a otra) y ejecutar `python -m experimentos.correr_casos <ruta>`.
 2. Si los casos usan el formato de §5.1 o el del docente (§5.1b), no hay que cambiar nada. El caso `entrada_G3_mochila_20_nodos.json` del docente ya está en `casos/` y se ejecuta así: `python -m experimentos.correr_casos casos/entrada_G3_mochila_20_nodos.json`.
-3. Si usan otro formato, se adapta **solo** la función de lectura de `experimentos/casos.py` para que produzca las mismas estructuras (`InstanciaMochila` e `InstanciaSetCover`, más los nombres y los grupos de `Caso`). Los algoritmos, el ejecutor y las salidas no cambian.
+3. Si usan otro formato, se adapta **solo** la función de lectura de `experimentos/casos.py` para que produzca las mismas estructuras (`InstanciaMochila` e `InstanciaSetCover`, más los nombres de `Caso`). Los algoritmos, el ejecutor y las salidas no cambian.
 
 ---
 
@@ -302,7 +304,7 @@ streamlit run visualizacion/app.py        # aplicación de sustentación
 - El lector de casos rechaza cada tipo de entrada inválida con un mensaje claro.
 - La traza de cada caso es consistente con su resultado (las decisiones de la reconstrucción son las etapas aceleradas; DP[n][B] es la reducción; la última elección del voraz deja 0 categorías pendientes).
 - Los casos versionados en `casos/` coinciden con los que genera `generar_casos.py`.
-- El exacto por máscaras se compara con la fuerza bruta (con y sin la regla «una opción por grupo») en instancias aleatorias pequeñas, y el lector del docente se prueba con el caso real (`tests/test_formato_docente.py`).
+- El exacto por máscaras se compara con la fuerza bruta en instancias aleatorias pequeñas, y el lector del docente se prueba con el caso real (`tests/test_formato_docente.py`).
 
 ---
 
@@ -310,8 +312,8 @@ streamlit run visualizacion/app.py        # aplicación de sustentación
 
 - **Pseudo-polinomial:** la DP de la Parte 1 solo es práctica para presupuestos B moderados; su tabla ocupa (n+1)·(B+1) celdas.
 - **Voraz no óptimo:** el voraz de la Parte 2 garantiza solo `≤ H_r · óptimo`. En la práctica es casi óptimo, pero existen instancias donde se aleja (se incluye una en `casos/caso_02_trampa_voraz.json`).
-- **Verificación exacta limitada:** la comparación de la Parte 1 con la fuerza bruta se hace solo para n ≤ 20; en casos mayores se reporta como `omitida`. En la Parte 2, el óptimo se calcula por fuerza bruta con ≤ 16 interacciones o, si hay grupos y r ≤ 20, por máscaras.
+- **Verificación exacta limitada:** la comparación de la Parte 1 con la fuerza bruta se hace solo para n ≤ 20; en casos mayores se reporta como `omitida`. En la Parte 2 y en A1, el óptimo se calcula por fuerza bruta con ≤ 16 interacciones o, si hay más y r ≤ 20, por máscaras; fuera de esos límites se reporta como `omitida`.
 - **Tabla DP grande:** si supera 5000 celdas no se guarda completa en el JSON (se conserva la reconstrucción completa).
 - **Tiempos:** son del equipo donde se ejecuta (Python puro); lo que se valida es la forma del crecimiento, no los segundos.
-- **Un solo caso del docente disponible:** el formato de §5.1b se dedujo de `entrada_G3_mochila_20_nodos.json`. Se asumió que las variaciones `parcial` y `completa` de una etapa son excluyentes y que cada variación es una interacción de la Parte 2 (ver §6.2 si otros casos difieren).
+- **Un solo caso del docente disponible:** el formato de §5.1b se dedujo de `entrada_G3_mochila_20_nodos.json`. En la Parte 2 cada etapa es una interacción (su auditoría completa) y en A1 cada variación es una interacción independiente (ver §6.2 si otros casos difieren).
 - **Heurísticas de las variantes B y C:** son factibles pero no tienen factor de aproximación demostrado.

@@ -198,18 +198,15 @@ def cobertura_exacta_ponderada(inst: InstanciaSetCover) -> SolucionCobertura | N
     return SolucionCobertura(indices=mejor, costo=mejor_costo)
 
 
-def cobertura_exacta_mascaras(
-    inst: InstanciaSetCover, grupos: tuple[int, ...] | None = None
-) -> SolucionCobertura | None:
-    """Exacto ponderado por programación dinámica sobre máscaras de categorías (r pequeño).
+def cobertura_exacta_mascaras(inst: InstanciaSetCover) -> SolucionCobertura | None:
+    """Exacto de costo mínimo por programación dinámica sobre máscaras de categorías (r pequeño).
 
     dp[M] = menor costo de una selección cuya unión es EXACTAMENTE M ⊆ U (M es una máscara de r bits).
-    ``grupos[j]`` es el grupo de la opción j (p. ej. la etapa a la que pertenece una variación de
-    auditoría) y de cada grupo se elige COMO MÁXIMO una opción; sin ``grupos`` cada opción es su
-    propio grupo. Devuelve None si la instancia es infactible.
+    Con a_j = 1 (Parte 2) el costo es la cantidad de interacciones; con a_j ≥ 1 resuelve la Variante A1.
+    Devuelve None si la instancia es infactible.
 
     Es exponencial en r (no en n): T(n, r) = O(n·2^r), útil cuando r es chico y n grande.
-    Espacio O(G·2^r) para reconstruir la elección (G = número de grupos ≤ n).
+    Espacio O(n·2^r) para reconstruir la elección.
     """
     n, r = inst.n, inst.r  # O(1)
     n_masc = 1 << r  # O(1)
@@ -218,43 +215,31 @@ def cobertura_exacta_mascaras(
     for j in range(n):  # n iteraciones
         for k in inst.conjuntos[j]:  # |S_j| ≤ r iteraciones
             masc[j] |= 1 << k  # O(1)
-    # máscaras de las opciones: O(n·r)
-    orden: list[int] = []  # ids de grupo en orden de aparición
-    miembros: dict[int, list[int]] = {}
-    for j in range(n):  # n iteraciones
-        g = j if grupos is None else grupos[j]  # O(1)
-        if g not in miembros:  # O(1) esperado
-            miembros[g] = []
-            orden.append(g)
-        miembros[g].append(j)
-    # agrupar: O(n)
+    # máscaras de las interacciones: O(n·r)
     infinito = 1 + sum(inst.a)  # O(n): ninguna selección cuesta tanto
     dp = [infinito] * n_masc  # 2^r
     dp[0] = 0  # O(1)
-    historia: list[tuple[list[int], list[int]]] = []  # por grupo: (opción elegida, máscara anterior)
-    for g in orden:  # G ≤ n grupos
-        nuevo = dp[:]  # 2^r: elegir ninguna opción del grupo
-        opcion = [-1] * n_masc  # 2^r
-        anterior = [0] * n_masc  # 2^r
-        for j in miembros[g]:  # |grupo| iteraciones (Σ sobre grupos = n)
-            for M in range(n_masc):  # 2^r iteraciones
-                if dp[M] < infinito:  # O(1)
-                    M2 = M | masc[j]  # O(1)
-                    costo = dp[M] + inst.a[j]  # O(1)
-                    if costo < nuevo[M2]:  # O(1)
-                        nuevo[M2] = costo
-                        opcion[M2] = j
-                        anterior[M2] = M
+    historia: list[list[int]] = []  # por interacción j: máscara anterior si j se usa para llegar a M, o -1
+    for j in range(n):  # n iteraciones
+        nuevo = dp[:]  # 2^r: no elegir j
+        anterior = [-1] * n_masc  # 2^r
+        for M in range(n_masc):  # 2^r iteraciones
+            if dp[M] < infinito:  # O(1)
+                M2 = M | masc[j]  # O(1)
+                costo = dp[M] + inst.a[j]  # O(1)
+                if costo < nuevo[M2]:  # O(1)
+                    nuevo[M2] = costo
+                    anterior[M2] = M
         dp = nuevo  # O(1) (referencia)
-        historia.append((opcion, anterior))
-    # llenado: G·O(2^r) + n·O(2^r) = O(n·2^r)
+        historia.append(anterior)
+    # llenado: n × O(2^r) = O(n·2^r)
     if dp[completa] >= infinito:  # O(1)
         return None
     elegidas: list[int] = []
     M = completa
-    for opcion, anterior in reversed(historia):  # G iteraciones
-        if opcion[M] != -1:  # O(1)
-            elegidas.append(opcion[M])
-            M = anterior[M]
-    # reconstrucción: O(G) ⊆ O(n)
+    for j in range(n - 1, -1, -1):  # n iteraciones
+        if historia[j][M] != -1:  # O(1)
+            elegidas.append(j)
+            M = historia[j][M]
+    # reconstrucción: O(n)
     return SolucionCobertura(indices=tuple(sorted(elegidas)), costo=dp[completa])

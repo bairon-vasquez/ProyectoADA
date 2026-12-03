@@ -7,6 +7,7 @@ from core.combinado import (
     combinado_exacto,
     combinado_heuristica,
     evaluar_combinada,
+    perdida_voraz,
 )
 from core.dag import dag_exacto, dag_heuristica, preparar_dag, ruta_critica
 from core.generadores import (
@@ -16,7 +17,7 @@ from core.generadores import (
     generar_set_cover,
 )
 from core.instancias import InstanciaCombinada, InstanciaDAG, InstanciaMochila, InstanciaSetCover
-from core.mochila import mochila_dp
+from core.mochila import construir_tabla_dp, mochila_dp
 from core.set_cover import (
     cobertura_exacta_ponderada,
     cobertura_voraz_ponderada,
@@ -230,3 +231,51 @@ def test_b_sin_interacciones_utiles_se_reduce_a_mochila():
     inst = InstanciaCombinada(cadena=ch, cobertura=cob, B=ch.B, lam=3)
     assert combinado_heuristica(inst).duracion == mochila_dp(ch).duracion
     assert combinado_exacto(inst).duracion == mochila_dp(ch).duracion
+
+
+# ------------------------------------------------- Variante B: pérdida por usar el voraz de cobertura
+
+def _instancia_sin_factor(M: int, B: int) -> InstanciaCombinada:
+    """a* = 3 (S2 sola) pero el voraz ponderado paga 4 (S1 y luego S2). Una etapa de costo 1 y reducción M."""
+    cadena = InstanciaMochila(t=(M + 1,), c=(1,), d=(M,), B=B)
+    cob = InstanciaSetCover(r=2, conjuntos=(frozenset({0}), frozenset({0, 1})), a=(1, 3), w=(1, 1))
+    return InstanciaCombinada(cadena=cadena, cobertura=cob, B=B, lam=M + 2)
+
+
+@pytest.mark.parametrize("M", [10, 1000])
+def test_b_la_perdida_del_voraz_no_tiene_factor_constante_y_alcanza_la_cota(M):
+    inst = _instancia_sin_factor(M, B=4)
+    exacta = combinado_cobertura_obligatoria(inst, exacta=True)
+    voraz = combinado_cobertura_obligatoria(inst, exacta=False)
+    assert (exacta.duracion, voraz.duracion) == (1, M + 1)  # razón M + 1: crece sin cota
+    fila = construir_tabla_dp(inst.cadena)[1]
+    p = perdida_voraz(fila, 4, 3, 4, 2)
+    assert p.perdida == M == p.cota_con_a_estrella == p.cota_sin_a_estrella
+
+
+def test_b_con_a_estrella_menor_que_B_menor_que_a_voraz_solo_la_exacta_tiene_solucion():
+    inst = _instancia_sin_factor(10, B=3)
+    assert combinado_cobertura_obligatoria(inst, exacta=True) is not None
+    assert combinado_cobertura_obligatoria(inst, exacta=False) is None
+    p = perdida_voraz(construir_tabla_dp(inst.cadena)[1], 3, 3, 4, 2)
+    assert p.perdida is None and p.cota_sin_a_estrella is None
+
+
+@pytest.mark.parametrize("semilla", range(30))
+def test_b_perdida_coincide_con_los_algoritmos_y_respeta_las_cotas(semilla):
+    inst = generar_combinada(n=8, N=9, r=6, semilla=semilla, fraccion_presupuesto=0.2 + 0.1 * (semilla % 5))
+    exacta = combinado_cobertura_obligatoria(inst, exacta=True)
+    if exacta is None:
+        return
+    a_estrella = cobertura_exacta_ponderada(inst.cobertura).costo
+    a_voraz = cobertura_voraz_ponderada(inst.cobertura).costo
+    d = max(len(s) for s in inst.cobertura.conjuntos)
+    ch = inst.cadena
+    fila = construir_tabla_dp(InstanciaMochila(t=ch.t, c=ch.c, d=ch.d, B=inst.B))[ch.n]
+    p = perdida_voraz(fila, inst.B, a_estrella, a_voraz, d)
+    voraz = combinado_cobertura_obligatoria(inst, exacta=False)
+    assert (voraz is None) == (p.perdida is None)
+    if voraz is not None:
+        assert p.perdida == voraz.duracion - exacta.duracion
+        assert 0 <= p.perdida <= p.cota_con_a_estrella
+        assert p.perdida <= p.cota_sin_a_estrella

@@ -133,6 +133,7 @@ classDiagram
         +combinado_cobertura_obligatoria(inst, exacta) SolucionCombinada
         +combinado_heuristica(inst) SolucionCombinada
         +combinado_exacto(inst) SolucionCombinada
+        +perdida_voraz(fila, B, a_estrella, a_voraz, d) PerdidaVoraz
     }
 
     InstanciaCombinada *-- InstanciaMochila : cadena
@@ -355,7 +356,7 @@ classDiagram
     }
     class tests {
         <<pytest>>
-        414 tests
+        425 tests
     }
 
     experimentos --> core : mide

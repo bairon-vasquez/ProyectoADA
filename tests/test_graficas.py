@@ -25,7 +25,7 @@ def test_graficas_modo_rapido(tmp_path):
         m.main(rapido=True, carpeta=datos)
     rutas = graficas.main(carpeta=datos, salida=figs)
     pngs = [r for r in rutas if r.suffix == ".png"]
-    assert len(pngs) == len(aj.SERIES) + 4
+    assert len(pngs) == len(aj.SERIES) + 5
     assert all(r.exists() for r in rutas)
     assert all(r.stat().st_size > 2000 for r in pngs)
     assert (figs / "tabla_ajustes.csv").exists()

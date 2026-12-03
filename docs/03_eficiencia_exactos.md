@@ -156,17 +156,17 @@ $$T(n,r) = O(r) + r\,(n\cdot O(r) + O(r)) = O(n\,r^2)$$
 
 $$T(n,r) = O(2^n\cdot n\cdot r)$$
 
-**Exacto ponderado por máscaras de categorías** (`cobertura_exacta_mascaras`). Cuando r es pequeño y n grande, 2^n es inviable pero 2^r no. Sea `dp[M]` el menor costo de una selección cuya unión es exactamente la máscara M ⊆ U (r bits); `dp[0] = 0`. Para cada opción j se recorre M = 0 … 2^r − 1 y se relaja `dp[M | S_j] ← min(dp[M | S_j], dp[M] + a_j)` en O(1). Si las opciones vienen en grupos (a lo sumo una por grupo, p. ej. una variación de auditoría por etapa), cada grupo se procesa con la fila anterior de `dp` como entrada, de modo que dos opciones del mismo grupo nunca se combinan. Conteo:
+**Exacto por máscaras de categorías** (`cobertura_exacta_mascaras`). Cuando r es pequeño y n grande, 2^n es inviable pero 2^r no. Sea `dp[M]` el menor costo de una selección cuya unión es exactamente la máscara M ⊆ U (r bits); `dp[0] = 0`. Para cada interacción j se recorre M = 0 … 2^r − 1 y se relaja `dp[M | S_j] ← min(dp[M | S_j], dp[M] + a_j)` en O(1), leyendo la fila anterior a j para no usarla dos veces. Conteo:
 
-- Máscaras de las opciones: O(n·r). Agrupar: O(n).
-- Por opción: 2^r iteraciones de O(1) ⇒ n · 2^r en total; por grupo, copiar `dp`: G · 2^r con G ≤ n.
-- Reconstrucción: G pasos hacia atrás, O(G).
+- Máscaras de las interacciones: O(n·r).
+- Por interacción: copiar `dp` (2^r) y 2^r iteraciones de O(1) ⇒ O(n·2^r) en total.
+- Reconstrucción: n pasos hacia atrás, O(n).
 
-$$T(n,r) = O(n\cdot 2^r),\qquad \text{espacio } O(G\cdot 2^r)$$
+$$T(n,r) = O(n\cdot 2^r),\qquad \text{espacio } O(n\cdot 2^r)$$
 
-Es exponencial en r, no en n: no contradice la NP-dureza (el problema sigue siendo exponencial en general), pero con r = 12 son 4096 máscaras. Se usa para obtener el óptimo de la Parte 2 y la cobertura de costo mínimo a\* de la Variante B en el caso del docente (n = 35 opciones, r = 12), donde la fuerza bruta 2^35 no es viable. Se contrasta con la fuerza bruta en `tests/test_formato_docente.py`.
+Es exponencial en r, no en n: no contradice la NP-dureza (el problema sigue siendo exponencial en general), pero con r = 12 son 4096 máscaras. En el caso del docente da el óptimo de la Parte 2 (n = 20, con a_j = 1), el de la Variante A1 (n = 35) y la cobertura de costo mínimo a\* de la Variante B. Se contrasta con la fuerza bruta en `tests/test_formato_docente.py`.
 
-Aquí no se puede parar en el primer tamaño que cubre (como en la Parte 2): un conjunto más grande puede costar menos, así que hay que mirar todas las máscaras.
+Aquí no se puede parar en el primer tamaño que cubre (como en el exacto de la Parte 2): un conjunto más grande puede costar menos, así que hay que mirar todas las máscaras.
 
 ## Variante B — Presupuesto conjunto
 

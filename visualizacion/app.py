@@ -348,6 +348,15 @@ def _png_razones(cual: str, mtime: float):
 
 
 @st.cache_data(show_spinner=False)
+def _png_perdida(mtime: float):
+    with tempfile.TemporaryDirectory() as tmp:
+        destino = Path(tmp) / "f.png"
+        graficas._estilo()
+        tabla = graficas.figura_perdida_variante_b(RESULTADOS, destino)
+        return destino.read_bytes(), tabla
+
+
+@st.cache_data(show_spinner=False)
 def _png_resumen(mtime: float):
     with tempfile.TemporaryDirectory() as tmp:
         destino = Path(tmp) / "f.png"
@@ -392,6 +401,11 @@ def tab_experimentos() -> None:
         st.image(png2, use_container_width=True)
         st.dataframe(pd.concat([tabla, tabla2]).round(3), hide_index=True)
         st.caption("La cota H_d nunca se viola; la familia adversarial muestra que el factor logarítmico es real.")
+        if (RESULTADOS / "razon_variante_b.csv").exists():
+            png3, tabla3 = _png_perdida(_mtime("razon_variante_b"))
+            st.image(png3, use_container_width=True)
+            st.dataframe(tabla3.round(3), hide_index=True)
+            st.caption("La pérdida medida nunca supera sus cotas; con holgura 0 el voraz a veces no tiene solución.")
     else:
         png, tabla = _png_resumen(_mtime("mochila") + _mtime("dag") + _mtime("set_cover"))
         st.image(png, use_container_width=True)

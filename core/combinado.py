@@ -15,6 +15,7 @@ Los comentarios "# O(.)" coinciden con docs/03_eficiencia_exactos.md.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from math import ceil, floor
 
 from core.instancias import InstanciaCombinada, InstanciaMochila
 from core.mochila import construir_tabla_dp, mochila_dp
@@ -22,6 +23,7 @@ from core.set_cover import (
     cobertura_exacta_mascaras,
     cobertura_exacta_ponderada,
     cobertura_voraz_ponderada,
+    numero_armonico,
 )
 
 
@@ -35,6 +37,41 @@ class SolucionCombinada:
     duracion: int
     penalizacion: int
     objetivo: int
+
+
+@dataclass(frozen=True)
+class PerdidaVoraz:
+    """Reducción de tiempo que se pierde en la Variante B por cubrir con el voraz.
+
+    ``perdida`` y ``cota_sin_a_estrella`` son None si la cobertura voraz no cabe en B (a_g > B).
+    """
+
+    a_estrella: int
+    a_voraz: int
+    H_d: float
+    reduccion_exacta: int  # f(B − a*)
+    reduccion_voraz: int | None  # f(B − a_g)
+    perdida: int | None  # f(B − a*) − f(B − a_g)
+    cota_con_a_estrella: int  # f(B − a*) − f(max(0, B − ⌊H_d·a*⌋))
+    cota_sin_a_estrella: int | None  # f(B − ⌈a_g / H_d⌉) − f(B − a_g): no necesita el exacto
+
+
+def perdida_voraz(fila: list[int], B: int, a_estrella: int, a_voraz: int, d: int) -> PerdidaVoraz:
+    """Pérdida y cotas a partir de la ÚLTIMA FILA de la DP, fila[b] = DP[n][b] = f(b).
+
+    f es no decreciente y a* ≤ a_g ≤ H_d·a* (Chvátal, 1979), con d = max|S_j|. Requiere
+    a* ≤ B < len(fila). Una sola tabla sirve para cualquier presupuesto: cada llamada
+    cuesta O(d) (calcular H_d) y 3 lecturas de la fila.
+    """
+    h = numero_armonico(d)  # O(d)
+    exacta = fila[B - a_estrella]  # O(1)
+    peor = max(0, B - floor(h * a_estrella + 1e-9))  # O(1): presupuesto restante en el peor caso del voraz
+    cota = exacta - fila[peor]  # O(1)
+    if a_voraz > B:  # O(1): la cobertura voraz no cabe
+        return PerdidaVoraz(a_estrella, a_voraz, h, exacta, None, None, cota, None)
+    voraz = fila[B - a_voraz]  # O(1)
+    a_minimo = ceil(a_voraz / h - 1e-9)  # O(1): a* ≥ a_g / H_d
+    return PerdidaVoraz(a_estrella, a_voraz, h, exacta, voraz, exacta - voraz, cota, fila[B - a_minimo] - voraz)
 
 
 def _cadena_con_presupuesto(inst: InstanciaCombinada, presupuesto: int) -> InstanciaMochila:
@@ -97,17 +134,15 @@ def combinado_cobertura_obligatoria(
     return evaluar_combinada(inst, sol.etapas, cob.indices)  # O(n + N·r)
 
 
-def combinado_cobertura_obligatoria_mascaras(
-    inst: InstanciaCombinada, grupos: tuple[int, ...] | None = None
-) -> SolucionCombinada | None:
+def combinado_cobertura_obligatoria_mascaras(inst: InstanciaCombinada) -> SolucionCombinada | None:
     """Igual que ``combinado_cobertura_obligatoria(exacta=True)`` pero con a* por máscaras.
 
-    a* = costo mínimo de cubrir U (a lo sumo una opción por grupo si se pasan ``grupos``), luego la
-    Mochila con B − a*. Es óptimo y sirve cuando r es chico y N grande, donde 2^N es inviable.
+    a* = costo mínimo de cubrir U, luego la Mochila con B − a*. Es óptimo y sirve cuando r es chico
+    y N grande, donde 2^N es inviable. Devuelve None si no hay cobertura o a* > B.
 
     T = O(N·2^r) + O(n·B).
     """
-    cob = cobertura_exacta_mascaras(inst.cobertura, grupos)  # O(N·2^r)
+    cob = cobertura_exacta_mascaras(inst.cobertura)  # O(N·2^r)
     if cob is None or cob.costo > inst.B:  # O(1)
         return None
     resto = inst.B - cob.costo  # O(1)

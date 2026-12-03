@@ -7,7 +7,7 @@ Parte 2 con la trampa clásica: el voraz elige primero el conjunto más grande y
 - Entrada: n = 8 etapas, presupuesto B = 20.
 - **Etapas aceleradas: {1, 2, 3, 5}** · costo 18 / 20
 - Duración: 59 → **36** (reducción 23).
-- Tiempo: **0.000018 s** (mediana de 7 repeticiones; mín 0.000017, máx 0.000023). T(n, B) = O(n·B), pseudo-polinomial; 189 celdas.
+- Tiempo: **0.000013 s** (mediana de 7 repeticiones; mín 0.000013, máx 0.000019). T(n, B) = O(n·B), pseudo-polinomial; 189 celdas.
 
 - Verificación con fuerza bruta (2^n): reducción óptima 23 ✔ coincide
 
@@ -53,19 +53,19 @@ Se compara no acelerar la etapa i (DP[i−1][b]) con acelerarla (DP[i−1][b−c
 | 2 | 13 | 6 | 13 | 13 | acelerar | 10 |
 | 1 | 10 | 0 | 6 | 6 | acelerar | 2 |
 
-## Parte 2 — Cobertura de auditoría (Parte 2)
+## Parte 2 — Cobertura mínima de auditoría (menor cantidad)
 
-- Entrada: 3 interacciones, 6 categorías (d = 4).
-- Tiempo: **0.000003 s** (mediana de 7 repeticiones). T(n, r) = O(n·r²).
-- **Interacciones auditadas: {1, 2, 3}** (orden de elección: ['1', '2', '3']) · cantidad 3 · costo total 3.
+- Entrada: n = 3 interacciones, r = 6 categorías (d = 4).
+- Tiempo: **0.000003 s** (mediana de 7 repeticiones). factibilidad O(n·r); T(n, r) = O(n·r·min(n, r)).
+- **Interacciones auditadas: {1, 2, 3}** (orden de elección: 1, 2, 3) · cantidad 3.
 - Cobertura: 6/6 categorías (completa).
 - Cota: G ≤ H_d · óptimo (Johnson 1974; Chvátal 1979) · H_d = 2.083 · H_r = 2.450.
 - Verificación con exacto por fuerza bruta: óptimo = 2 ({2, 3}); razón voraz/óptimo = 1.500; cumple la cota H_d.
 
 ### Elecciones del voraz
 
-| paso | interacción | categorías nuevas | #nuevas | costo a | costo acumulado | cubiertas | pendientes |
-|---|---|---|---|---|---|---|---|
-| 1 | 1 | {1, 2, 4, 5} | 4 | 1 | 1 | 4 | 2 |
-| 2 | 2 | {3} | 1 | 1 | 2 | 5 | 1 |
-| 3 | 3 | {6} | 1 | 1 | 3 | 6 | 0 |
+| paso | interacción | categorías nuevas | #nuevas | cubiertas | pendientes |
+|---|---|---|---|---|---|
+| 1 | 1 | {1, 2, 4, 5} | 4 | 4 | 2 |
+| 2 | 2 | {3} | 1 | 5 | 1 |
+| 3 | 3 | {6} | 1 | 6 | 0 |
