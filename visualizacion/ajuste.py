@@ -218,6 +218,23 @@ def factor_por_paso(x: np.ndarray, t: np.ndarray) -> float:
     return float(math.exp(b))
 
 
+PARTE_NETA_MINIMA = 0.2
+
+
+def factores_exponenciales(x: np.ndarray, t: np.ndarray, f: np.ndarray, c0: float) -> tuple[float, float]:
+    """Factor de crecimiento por +1 del tiempo medido y del modelo, sobre los mismos puntos.
+
+    En las series con término constante (t ≈ c·f + c0) se resta c0 y solo se usan los tamaños en
+    que el tiempo neto t − c0 es al menos el 20 % del medido: en los más chicos la diferencia es
+    puro ruido (puede salir casi cero o negativa) y su logaritmo distorsiona la regresión.
+    """
+    neto = t - c0
+    usar = neto >= PARTE_NETA_MINIMA * t if c0 > 0 else np.ones(len(t), dtype=bool)
+    if usar.sum() < 3:  # muy pocos puntos: se ajusta sobre el tiempo sin restar la constante
+        usar, neto = np.ones(len(t), dtype=bool), t
+    return factor_por_paso(x[usar], neto[usar]), factor_por_paso(x[usar], f[usar])
+
+
 def resumen(carpeta: Path = RESULTADOS) -> pd.DataFrame:
     """Tabla de ajustes de todas las series (una fila por serie y modelo)."""
     cache: dict[str, pd.DataFrame] = {}
@@ -234,9 +251,7 @@ def resumen(carpeta: Path = RESULTADOS) -> pd.DataFrame:
                 "razon_min": float(a.razon.min()), "razon_max": float(a.razon.max()),
             }
             if s.exponencial:
-                t_neto = np.clip(a.t - a.c0, 1e-12, None)  # sin la parte constante, si la hay
-                fila["factor_medido_+1"] = factor_por_paso(a.x, t_neto)
-                fila["factor_modelo_+1"] = factor_por_paso(a.x, a.f)
+                fila["factor_medido_+1"], fila["factor_modelo_+1"] = factores_exponenciales(a.x, a.t, a.f, a.c0)
             else:
                 fila["pendiente_medida"] = pendiente_loglog(a.x, a.t)
                 fila["pendiente_modelo"] = pendiente_loglog(a.x, a.f)

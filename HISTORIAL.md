@@ -182,3 +182,9 @@ Bitácora de lo que se hizo en cada prompt/fase. Se agrega una entrada nueva al 
 - Teoría en `docs/04` §3.1: dos cotas sobre la última fila de la DP (con y sin a*), ejemplo sin factor constante que las alcanza y caso a* ≤ B < a_g.
 - Código: `perdida_voraz` (`core/combinado.py`), `razon_variante_b.csv` (800 ejecuciones, n = 10…160), figura `perdida_variante_b.png`, vista en la app y pruebas.
 - Resultado: 0 violaciones de las cotas; sin pérdida en el 74 % de las ejecuciones factibles; con holgura 0 el voraz no cabe en el 41 %.
+
+## Prompt 24 — Commit del paso 2 e informe final
+
+- Informe final en `entrega/Informe_Final.md` y `.docx`.
+- Se volvieron a medir los tiempos (los CSV eran anteriores a la comprobación de factibilidad del voraz) y se actualizaron figuras y `docs/05`.
+- Correcciones: factor de crecimiento del exacto de la Variante B (salía 12,80 por restar la constante ajustada; ahora 2,20 frente a 2,20) y barras `\|` dentro de celdas en `md_a_docx.py`.

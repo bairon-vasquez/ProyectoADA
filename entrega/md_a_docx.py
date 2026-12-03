@@ -4,7 +4,7 @@ Soporta el subconjunto de Markdown que usan estos documentos: títulos (#, ##, #
 párrafos, viñetas (-), listas numeradas (se escriben como texto), tablas, bloques de código
 (``` o sangría de 4 espacios), imágenes ![pie](ruta), **negrita**, *cursiva* y `código`. No usa pandoc.
 
-Uso:  python entrega/md_a_docx.py            # convierte los dos documentos de entrega
+Uso:  python entrega/md_a_docx.py            # convierte el informe final y el manual
       python entrega/md_a_docx.py a.md b.md  # o los que se indiquen
 """
 
@@ -22,7 +22,7 @@ from docx.oxml.ns import qn
 from docx.shared import Cm, Pt
 
 AQUI = Path(__file__).resolve().parent
-DOCUMENTOS = ["Informe_Primera_Entrega.md", "Manual_Tecnico.md"]
+DOCUMENTOS = ["Informe_Final.md", "Manual_Tecnico.md"]
 FUENTE, FUENTE_CODIGO = "Calibri", "Consolas"
 TOKEN = re.compile(r"(\*\*.+?\*\*|`[^`]+`|\*[^*\s][^*]*?\*)")
 ESCAPADO = "\u0001"  # marca temporal para \*
@@ -98,7 +98,8 @@ def _codigo(doc: Document, lineas: list[str]) -> None:
 
 
 def _celdas(linea: str) -> list[str]:
-    return [c.strip() for c in linea.strip().strip("|").split("|")]
+    # Solo separan las barras sin escapar; "\|" es una barra dentro de la celda (p. ej. |S_j|).
+    return [c.strip().replace("\\|", "|") for c in re.split(r"(?<!\\)\|", linea.strip().strip("|"))]
 
 
 def convertir(origen: Path, destino: Path) -> None:

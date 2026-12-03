@@ -79,9 +79,9 @@ Se miden valores, no tiempos. Todos usan instancias pequeñas para poder calcula
 
 Medianas de la corrida completa (el análisis formal está en la Fase 6):
 
-- Mochila DP: duplicar n (o B) duplica el tiempo (6,5 ms → 243 ms de n = 100 a 3200 con B = 1000; ×1,9 por paso).
-- Mochila fuerza bruta: ×4 por cada +2 en n (0,2 s en n = 18).
-- Voraz: tiempo / extra ≈ 21–26 ns en todos los tamaños.
+- Mochila DP: duplicar n (o B) duplica el tiempo (6,7 ms → 253 ms de n = 100 a 3200 con B = 1000; ×2,1 por paso).
+- Mochila fuerza bruta: ×4,5 por cada +2 en n (0,2 s en n = 18).
+- Voraz: tiempo / extra ≈ 22–30 ns en todos los tamaños.
 - `cobertura_exacta`: ×3–6 por cada +2 en n; k\* varía entre instancias (7–12).
 - Razón voraz/óptimo en aleatorias: media 1,04 y máximo 1,47; en la familia adversarial llega a 5,0 con r = 2046 (H_r ≈ 8,2).
 - Heurística DAG: media 1,01 y máximo 1,28; heurística de B: media 1,006 y máximo 1,11.
@@ -102,7 +102,7 @@ donde f_i es la fórmula deducida en [03_eficiencia_exactos.md](03_eficiencia_ex
 - **B.** El cociente **medido / (c·T)**. Si el T(n) deducido describe el crecimiento, es aproximadamente constante e igual a 1 (eje logarítmico para ver desviaciones multiplicativas).
 - **C.** Escala log-log con la **pendiente estimada** (regresión de log t sobre log x) en las series polinomiales. En las exponenciales, semilog con el **factor de crecimiento por +1** en x (e^b de la regresión de log t sobre x).
 
-La pendiente medida se compara con la pendiente **del propio modelo en el mismo rango**, y no con el exponente asintótico: por ejemplo, n+m con m = 4000 fijo y n entre 250 y 8000 no es una potencia de n, y su pendiente en ese rango es 0,29. Para las series con un término constante (Combinado) se ajusta c·f + c₀.
+La pendiente medida se compara con la pendiente **del propio modelo en el mismo rango**, y no con el exponente asintótico: por ejemplo, n+m con m = 4000 fijo y n entre 250 y 8000 no es una potencia de n, y su pendiente en ese rango es 0,29. Para las series con un término constante (Combinado) se ajusta c·f + c₀; en el exacto, el factor de crecimiento se calcula sobre (t − c₀) usando solo los tamaños en que ese tiempo neto es al menos el 20 % del medido (en los más chicos la resta es puro ruido), y el factor del modelo se calcula sobre los mismos tamaños.
 
 Indicadores: **R²** (en escala lineal; lo dominan los tamaños grandes), el **rango del cociente** (que sí ve los tamaños chicos) y el error relativo medio.
 
@@ -110,56 +110,56 @@ Indicadores: **R²** (en escala lineal; lo dominan los tamaños grandes), el **r
 
 | Serie | Modelo | R² | Cociente medido/(c·T) | Pendiente medida / del modelo | Factor por +1 medido / modelo |
 |---|---|---|---|---|---|
-| Mochila DP, variando n | n·B | 1,0000 | 0,94 – 1,00 | 1,02 / 1,00 | |
-| Mochila DP, variando B | n·B | 0,9998 | 0,87 – 1,00 | 1,04 / 1,00 | |
-| Mochila fuerza bruta | n·2^n | 1,0000 | 0,97 – 1,12 | | 2,14 / 2,17 |
-| Voraz, variando n | n·r² | 0,9986 | 0,92 – 1,17 | 0,95 / 1,00 | |
-| Voraz, variando r | n·r² (cota) | 0,9355 | 0,95 – **12,4** | 1,25 / 2,00 | |
-| Voraz, variando r | rondas·Σ\|S_j\| (fino) | 0,9996 | 1,00 – 1,22 | 1,25 / 1,32 | |
-| Voraz ponderado (A1), variando r | n·r² (cota) | 0,9095 | 0,95 – **20,5** | 1,15 / 2,00 | |
-| Voraz ponderado (A1), variando r | rondas·Σ\|S_j\| (fino) | 0,9988 | 0,99 – 1,57 | 1,15 / 1,27 | |
-| Set Cover exacto | Σ_{k≤k*} C(n,k)·k·r | 0,9965 | 0,99 – 1,37 | | 2,04 / 2,09 |
-| Set Cover exacto ponderado (A1) | 2^n·n·r | 0,9999 | 0,97 – 1,26 | | 2,12 / 2,18 |
-| Ruta crítica, variando m | n+m | 0,9954 | 0,99 – 1,24 | 0,63 / 0,71 | |
-| Ruta crítica, variando n | n+m | 0,8938 | 0,60 – 1,15 | 0,43 / 0,29 | |
-| Ruta crítica, ambos barridos | a·n + b·m | 0,9956 | (error rel. medio 8,7 %) | | |
-| Heurística DAG, variando m | n·(n+m) (cota) | 0,9545 | 0,36 – 1,07 | 1,01 / 0,82 | |
-| Heurística DAG, variando m | (pasos+2)·(n+m) (fino) | 0,9971 | 0,99 – 1,52 | 1,01 / 1,17 | |
-| Heurística DAG, variando n | n·(n+m) (cota) | **−1,13** | 0,59 – **7,8** | 0,38 / 1,22 | |
-| Heurística DAG, variando n | (pasos+2)·(n+m) (fino) | 0,9280 | 0,75 – 1,28 | 0,38 / 0,19 | |
-| DAG exacto | 2^n·(n+m) | 0,9992 | 0,99 – 1,64 | | 2,06 / 2,18 |
-| Combinado heurística, variando n | n·B + c₀ | 0,9999 | 0,98 – 1,10 | 1,05 / 1,00 | |
-| Combinado heurística, variando B | n·B + c₀ | 0,9999 | 0,98 – 1,07 | 1,06 / 1,00 | |
-| Combinado exacto | 2^N·N·r + c₀ | 0,9999 | 0,97 – 1,17 | | 2,09 / 2,22 |
+| Mochila DP, variando n | n·B | 0,9999 | 0,84 – 1,00 | 1,05 / 1,00 | |
+| Mochila DP, variando B | n·B | 0,9997 | 0,90 – 1,00 | 1,04 / 1,00 | |
+| Mochila fuerza bruta | n·2^n | 1,0000 | 1,00 – 1,17 | | 2,14 / 2,17 |
+| Voraz, variando n | n·r² | 0,9991 | 0,97 – 1,20 | 0,94 / 1,00 | |
+| Voraz, variando r | n·r² (cota) | 0,9343 | 0,95 – **13,6** | 1,24 / 2,00 | |
+| Voraz, variando r | rondas·Σ\|S_j\| (fino) | 0,9996 | 0,99 – 1,34 | 1,24 / 1,32 | |
+| Voraz ponderado (A1), variando r | n·r² (cota) | 0,9137 | 0,95 – **18,7** | 1,17 / 2,00 | |
+| Voraz ponderado (A1), variando r | rondas·Σ\|S_j\| (fino) | 0,9993 | 0,99 – 1,43 | 1,17 / 1,27 | |
+| Set Cover exacto | Σ_{k≤k*} C(n,k)·k·r | 0,9974 | 0,99 – 1,41 | | 2,03 / 2,09 |
+| Set Cover exacto ponderado (A1) | 2^n·n·r | 1,0000 | 1,00 – 1,21 | | 2,14 / 2,18 |
+| Ruta crítica, variando m | n+m | 0,9708 | 0,95 – 1,54 | 0,58 / 0,71 | |
+| Ruta crítica, variando n | n+m | 0,8431 | 0,51 – 1,20 | 0,55 / 0,29 | |
+| Ruta crítica, ambos barridos | a·n + b·m | 0,9933 | (error rel. medio 10,4 %) | | |
+| Heurística DAG, variando m | n·(n+m) (cota) | 0,9468 | 0,35 – 1,09 | 1,03 / 0,82 | |
+| Heurística DAG, variando m | (pasos+2)·(n+m) (fino) | 0,9987 | 0,99 – 1,40 | 1,03 / 1,17 | |
+| Heurística DAG, variando n | n·(n+m) (cota) | **−1,26** | 0,59 – **8,8** | 0,34 / 1,22 | |
+| Heurística DAG, variando n | (pasos+2)·(n+m) (fino) | 0,9401 | 0,82 – 1,25 | 0,34 / 0,19 | |
+| DAG exacto | 2^n·(n+m) | 0,9991 | 0,99 – 1,53 | | 2,06 / 2,18 |
+| Combinado heurística, variando n | n·B + c₀ | 0,9998 | 0,98 – 1,15 | 1,05 / 1,00 | |
+| Combinado heurística, variando B | n·B + c₀ | 0,9999 | 0,99 – 1,08 | 1,05 / 1,00 | |
+| Combinado exacto | 2^N·N·r + c₀ | 1,0000 | 0,87 – 1,02 | | 2,20 / 2,20 |
 
 ![Resumen de pendientes y factores](../figuras/resumen_pendientes.png)
 
 ### 2.3 Qué se confirma
 
-1. **Mochila DP es Θ(n·B).** Las dos pendientes (1,02 y 1,04) son prácticamente 1 con R² ≥ 0,9998: el tiempo es lineal en n con B fijo y lineal en B con n fijo, como predice la deducción. Duplicar B duplica el tiempo (8,5 ms → 325 ms de B = 250 a 8000, ×1,9 por paso). Esto también confirma el carácter pseudo-polinomial: el tiempo crece con el *valor* de B.
+1. **Mochila DP es Θ(n·B).** Las dos pendientes (1,05 y 1,04) son prácticamente 1 con R² ≥ 0,9997: el tiempo es lineal en n con B fijo y lineal en B con n fijo, como predice la deducción. Duplicar B duplica el tiempo (9,1 ms → 324 ms de B = 250 a 8000, ×2,0 por paso). Esto también confirma el carácter pseudo-polinomial: el tiempo crece con el *valor* de B.
 
    ![Mochila DP variando n](../figuras/mochila__mochila_dp__n.png)
 
-2. **Los exactos son exponenciales.** En las cinco series exponenciales el tiempo se multiplica por **2,04–2,14 por cada +1** en x (el modelo da 2,09–2,22: el factor extra sobre 2 es el término polinomial n o N, que decrece al aumentar x). En semilog son rectas.
+2. **Los exactos son exponenciales.** En las cinco series exponenciales el tiempo se multiplica por **2,03–2,20 por cada +1** en x (el modelo da 2,09–2,20: el factor extra sobre 2 es el término polinomial n o N, que decrece al aumentar x). En semilog son rectas.
 
    ![Mochila fuerza bruta](../figuras/mochila__mochila_fuerza_bruta__n.png)
 
-3. **Voraz de Set Cover: crecimiento lineal en n.** Con r fijo, pendiente 0,95 y cociente 0,92–1,17 frente a n·r².
-4. **Ruta crítica O(n+m).** El tiempo crece linealmente en n y en m. Con *una sola* constante c·(n+m), el barrido en n se ajusta peor (R² 0,89) porque procesar un nodo cuesta más que relajar una arista; con dos constantes sobre los 12 puntos de ambos barridos, **t ≈ 296 ns·n + 154 ns·m con R² = 0,9956**. Esto es lo que significa O(n+m): lineal en cada término, con constantes propias.
+3. **Voraz de Set Cover: crecimiento lineal en n.** Con r fijo, pendiente 0,94 y cociente 0,97–1,20 frente a n·r².
+4. **Ruta crítica O(n+m).** El tiempo crece linealmente en n y en m. Con *una sola* constante c·(n+m), el barrido en n se ajusta peor (R² 0,84) porque procesar un nodo cuesta más que relajar una arista; con dos constantes sobre los 12 puntos de ambos barridos, **t ≈ 374 ns·n + 155 ns·m con R² = 0,9933**. Esto es lo que significa O(n+m): lineal en cada término, con constantes propias.
 
    ![Ruta crítica a·n + b·m](../figuras/dag__ruta_critica__conjunto.png)
 
-5. **Combinado.** La heurística es lineal en n y en B (pendientes 1,05 y 1,06) una vez absorbida la parte constante de cobertura, y el exacto crece ×2,09 por cada interacción más.
+5. **Combinado.** La heurística es lineal en n y en B (pendientes 1,05 y 1,05) una vez absorbida la parte constante de cobertura, y el exacto crece ×2,20 por cada interacción más, igual que su modelo.
 
 ### 2.4 Lo que NO coincide con la cota de peor caso (y por qué)
 
 Las dos heurísticas que repiten rondas muestran que **O(n·r²) y O(n·(n+m)) son cotas válidas pero no ajustadas** en estas instancias:
 
-- **Voraz variando r (n = 400).** El tiempo crece con pendiente 1,25, no 2: de r = 50 a 1600 (×32) el tiempo aumenta ×79, no ×1024. La cota n·r² supone r rondas con conjuntos de tamaño r; en las instancias generadas (cada categoría entra con p = 0,3) el voraz termina en k = 4 … 12 rondas (≈ log r), no en r. Con el **modelo fino**, k·Σ|S_j| (el número exacto de iteraciones del ciclo interno, registrado en `extra`), el cociente queda en 1,00–1,22 y R² = 0,9996. Que el cociente medido/(c·n·r²) *decrezca* con r (de 12,4 a 0,95) indica que el tiempo crece **más despacio** que la cota, es decir, que la cota no se viola; lo que no se cumple es que sea ajustada.
+- **Voraz variando r (n = 400).** El tiempo crece con pendiente 1,24, no 2: de r = 50 a 1600 (×32) el tiempo aumenta ×72, no ×1024. La cota n·r² supone r rondas con conjuntos de tamaño r; en las instancias generadas (cada categoría entra con p = 0,3) el voraz termina en k = 4 … 12 rondas (≈ log r), no en r. Con el **modelo fino**, k·Σ|S_j| (el número exacto de iteraciones del ciclo interno, registrado en `extra`), el cociente queda en 0,99–1,34 y R² = 0,9996. Que el cociente medido/(c·n·r²) *decrezca* con r (de 13,6 a 0,95) indica que el tiempo crece **más despacio** que la cota, es decir, que la cota no se viola; lo que no se cumple es que sea ajustada.
 
   ![Voraz variando r](../figuras/set_cover__cobertura_voraz__r.png)
 
-- **Heurística DAG variando n.** El tiempo **no es monótono** (pico en n = 800) y la cota n·(n+m) tiene R² = −1,13: es peor que una constante. El número de pasos depende de cuántas etapas de la ruta crítica caben en el presupuesto, que cambia con la instancia, y no es n. Con el modelo fino (pasos+2)·(n+m), el cociente queda en 0,75–1,28.
+- **Heurística DAG variando n.** El tiempo **no es monótono** (pico en n = 800) y la cota n·(n+m) tiene R² = −1,26: es peor que una constante. El número de pasos depende de cuántas etapas de la ruta crítica caben en el presupuesto, que cambia con la instancia, y no es n. Con el modelo fino (pasos+2)·(n+m), el cociente queda en 0,82–1,25.
 
   ![Heurística DAG variando n](../figuras/dag__dag_heuristica__n.png)
 
@@ -223,9 +223,11 @@ Teoría y cotas en [04_aproximaciones.md](04_aproximaciones.md) §3.1. **Diseño
 ### 2.7 Limitaciones
 
 - Series de **5–6 tamaños** y 3–7 repeticiones: sirven para identificar el orden de crecimiento, no para estimar constantes con precisión. El rango mín.–máx. de las repeticiones (líneas finas verticales) llega a ±10 % en los tiempos más cortos (< 1 ms).
+- Entre dos corridas completas cambian las constantes (por ejemplo, el costo por nodo de la ruta crítica varió cerca de un 25 %), pero las pendientes y los factores de las series principales se mantienen.
+- El exacto por máscaras (`cobertura_exacta_mascaras`) no tiene serie de tiempos: su O(n·2^r) está deducido pero no validado experimentalmente.
 - Los tiempos absolutos dependen del equipo y de que el código es **Python puro con ciclos explícitos**; lo que se valida es la *forma* del crecimiento (pendiente, factor, cociente constante), no los segundos.
 - R² en escala lineal lo dominan los tamaños grandes, por eso se reporta también el rango del cociente.
-- En los exactos de Set Cover y DAG el cociente llega a 1,4–1,6 en algún punto: el exacto se detiene antes de recorrer todos los subconjuntos del nivel k\*, y las instancias varían en k\*.
+- En los exactos de Set Cover y DAG el cociente llega a 1,2–1,5 en algún punto: el exacto se detiene antes de recorrer todos los subconjuntos del nivel k\*, y las instancias varían en k\*.
 - Las instancias son sintéticas con una densidad fija (p = 0,3 en Set Cover, m = 2n–4n en DAG); otras densidades cambiarían las constantes y, para el voraz, el número de rondas.
 
 ### 2.8 Lista de figuras
