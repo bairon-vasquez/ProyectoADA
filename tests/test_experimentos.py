@@ -42,11 +42,24 @@ def test_modo_rapido_genera_csv_con_columnas_y_al_menos_5_tamanos(tmp_path):
 
 def test_razones_modo_rapido(tmp_path):
     rutas = correr_razones.main(rapido=True, carpeta=tmp_path)
-    assert len(rutas) == 4
+    assert len(rutas) == 5
     for fila in _leer(rutas[0]):  # voraz / óptimo respeta la cota
         assert 1.0 <= float(fila["razon"]) <= float(fila["H_d"]) + 1e-9
-    for ruta in rutas[2:]:  # heurística nunca mejor que el exacto
+    for ruta in rutas[2:4]:  # heurística nunca mejor que el exacto
         assert all(float(f["razon"]) >= 1.0 - 1e-9 for f in _leer(ruta))
+
+
+def test_perdida_variante_b_respeta_las_cotas(tmp_path):
+    filas = _leer(correr_razones.main(rapido=True, carpeta=tmp_path)[4])
+    assert len({f["n"] for f in filas}) >= 5
+    for f in filas:
+        assert int(f["a_estrella"]) <= int(f["a_voraz"]) <= float(f["H_d"]) * int(f["a_estrella"]) + 1e-9
+        assert (f["factible_voraz"] == "1") == (int(f["a_voraz"]) <= int(f["B"]))
+        if f["factible_voraz"] == "1":
+            perdida = int(f["perdida"])
+            assert 0 <= perdida <= int(f["cota_con_a_estrella"])
+            assert perdida <= int(f["cota_sin_a_estrella"])
+            assert perdida == int(f["duracion_voraz"]) - int(f["duracion_exacta"])
 
 
 def test_familia_adversarial():

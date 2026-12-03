@@ -7,7 +7,7 @@ Tamaño mediano generado con semilla 303 (verificable contra la fuerza bruta).
 - Entrada: n = 14 etapas, presupuesto B = 30.
 - **Etapas aceleradas: {3, 6, 7, 8, 10, 11, 14}** · costo 28 / 30
 - Duración: 92 → **62** (reducción 30).
-- Tiempo: **0.000033 s** (mediana de 7 repeticiones; mín 0.000032, máx 0.000041). T(n, B) = O(n·B), pseudo-polinomial; 465 celdas.
+- Tiempo: **0.000033 s** (mediana de 7 repeticiones; mín 0.000032, máx 0.000038). T(n, B) = O(n·B), pseudo-polinomial; 465 celdas.
 
 - Verificación con fuerza bruta (2^n): reducción óptima 30 ✔ coincide
 
@@ -55,21 +55,21 @@ Se compara no acelerar la etapa i (DP[i−1][b]) con acelerarla (DP[i−1][b−c
 | 2 | 2 | 0 | — | 0 | no acelerar | 2 |
 | 1 | 2 | 0 | 0 | 0 | no acelerar | 2 |
 
-## Parte 2 — Cobertura de auditoría (Parte 2)
+## Parte 2 — Cobertura mínima de auditoría (menor cantidad)
 
-- Entrada: 14 interacciones, 12 categorías (d = 6).
-- Tiempo: **0.000011 s** (mediana de 7 repeticiones). T(n, r) = O(n·r²).
-- **Interacciones auditadas: {1, 6, 7, 9, 11}** (orden de elección: ['6', '7', '1', '9', '11']) · cantidad 5 · costo total 5.
+- Entrada: n = 14 interacciones, r = 12 categorías (d = 6).
+- Tiempo: **0.000008 s** (mediana de 7 repeticiones). factibilidad O(n·r); T(n, r) = O(n·r·min(n, r)).
+- **Interacciones auditadas: {1, 6, 7, 9, 11}** (orden de elección: 6, 7, 1, 9, 11) · cantidad 5.
 - Cobertura: 12/12 categorías (completa).
 - Cota: G ≤ H_d · óptimo (Johnson 1974; Chvátal 1979) · H_d = 2.450 · H_r = 3.103.
 - Verificación con exacto por fuerza bruta: óptimo = 5 ({1, 6, 7, 9, 11}); razón voraz/óptimo = 1.000; cumple la cota H_d.
 
 ### Elecciones del voraz
 
-| paso | interacción | categorías nuevas | #nuevas | costo a | costo acumulado | cubiertas | pendientes |
-|---|---|---|---|---|---|---|---|
-| 1 | 6 | {2, 3, 5, 7, 8, 11} | 6 | 1 | 1 | 6 | 6 |
-| 2 | 7 | {4, 9, 12} | 3 | 1 | 2 | 9 | 3 |
-| 3 | 1 | {1} | 1 | 1 | 3 | 10 | 2 |
-| 4 | 9 | {6} | 1 | 1 | 4 | 11 | 1 |
-| 5 | 11 | {10} | 1 | 1 | 5 | 12 | 0 |
+| paso | interacción | categorías nuevas | #nuevas | cubiertas | pendientes |
+|---|---|---|---|---|---|
+| 1 | 6 | {2, 3, 5, 7, 8, 11} | 6 | 6 | 6 |
+| 2 | 7 | {4, 9, 12} | 3 | 9 | 3 |
+| 3 | 1 | {1} | 1 | 10 | 2 |
+| 4 | 9 | {6} | 1 | 11 | 1 |
+| 5 | 11 | {10} | 1 | 12 | 0 |

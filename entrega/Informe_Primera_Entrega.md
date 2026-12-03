@@ -235,7 +235,7 @@ Se prueban los subconjuntos por tamaño creciente k = 0, 1, 2, …; el primer k 
 
 El exacto es exponencial en n y su tiempo real depende de k\* (se detiene al hallar el óptimo).
 
-**Exacto alternativo cuando r es pequeño (versión con costos).** Si n es grande pero r es chico (el caso del docente tiene n = 35 opciones y r = 12), 2ⁿ es inviable y 2^r no. Sea dp[M] el menor costo de una selección cuya unión es exactamente la máscara M ⊆ U (r bits), con dp[0] = 0. Para cada opción j y cada máscara M se relaja dp[M ∪ S_j] ← min(dp[M ∪ S_j], dp[M] + a_j) en O(1). Si las opciones vienen en grupos de los que se elige a lo sumo una (una variación de auditoría por etapa), cada grupo se procesa tomando como entrada la tabla anterior, de modo que dos opciones del mismo grupo nunca se combinan. Conteo: n opciones × 2^r máscaras × O(1), más G · 2^r para copiar la tabla por grupo (G ≤ n), es decir T(n, r) = O(n·2^r) con espacio O(G·2^r). Es exponencial en r, no en n; no contradice la NP-dureza de §5, solo explota que r sea pequeño.
+**Exacto alternativo cuando r es pequeño.** Si n supera lo que permite 2ⁿ pero r es chico (el caso del docente tiene r = 12, con n = 20 en la Parte 2 y n = 35 en la Variante A1), conviene un exacto exponencial en r. Sea dp[M] el menor costo de una selección cuya unión es exactamente la máscara M ⊆ U (r bits), con dp[0] = 0. Para cada interacción j y cada máscara M se relaja dp[M ∪ S_j] ← min(dp[M ∪ S_j], dp[M] + a_j) en O(1), leyendo la tabla anterior a j para no usar j dos veces. Con a_j = 1 el costo mínimo es la cantidad mínima de interacciones. Conteo: n interacciones × 2^r máscaras × O(1), más 2^r por interacción para copiar la tabla, es decir T(n, r) = O(n·2^r) con espacio O(n·2^r) para reconstruir la elección. Es exponencial en r, no en n; no contradice la NP-dureza de §5, solo explota que r sea pequeño.
 
 ### 6.5 Parte 2: cota de aproximación del voraz
 
@@ -261,7 +261,7 @@ Es decir, el voraz es una (ln r + 1)-aproximación (Johnson, 1974; Chvátal, 197
 ### 7.1 La solución base
 
 - **Parte 1:** programación dinámica con reconstrucción de las etapas elegidas (`core/mochila.py`), T(n, B) = O(n·B).
-- **Parte 2:** algoritmo voraz (`core/set_cover.py`), T(n, r) = O(n·r²), con la traza de cada elección.
+- **Parte 2:** algoritmo voraz de mínima cantidad de interacciones (`core/set_cover.py`), T(n, r) = O(n·r·min(n, r)) ⊆ O(n·r²), con la traza de cada elección. Si el caso trae costos, la Variante A1 se resuelve **aparte**, sin reemplazar este resultado.
 - Los algoritmos están escritos con ciclos explícitos y comentarios que cuentan operaciones, de modo que el código coincide con la deducción de §6.
 - Cada algoritmo se contrasta con su versión exacta por fuerza bruta cuando la instancia es pequeña.
 
@@ -281,29 +281,37 @@ Tiempos: mediana de 7 repeticiones tras un calentamiento (dependen del equipo; l
 
 | Caso | n | B | Duración inicial → final | Costo usado | Etapas aceleradas | Tiempo | Verificado con fuerza bruta |
 |---|---|---|---|---|---|---|---|
-| caso_01_etapa0 | 4 | 6 | 23 → 18 | 6 | {2, 3} | ≈ 5 µs | sí |
+| caso_01_etapa0 | 4 | 6 | 23 → 18 | 6 | {2, 3} | ≈ 8 µs | sí |
 | caso_02_trampa_voraz | 8 | 20 | 59 → 36 | 18 | {1, 2, 3, 5} | ≈ 13 µs | sí |
-| caso_03_mediano | 14 | 30 | 92 → 62 | 28 | {3, 6, 7, 8, 10, 11, 14} | ≈ 30 µs | sí |
-| caso_04_costos_A1 | 16 | 60 | 108 → 67 | 59 | 13 etapas (ver JSON) | ≈ 65 µs | sí |
-| caso_05_grande | 300 | 1500 | 3170 → 1590 | 1421 | 259 etapas (ver JSON) | ≈ 35 ms | omitida (n > 20) |
-| entrada_G3_mochila_20_nodos (docente) | 20 | 72 | 501 → 446 | 72 | {E02, E03, E04, E06, E08, E12} | ≈ 92 µs | sí |
+| caso_03_mediano | 14 | 30 | 92 → 62 | 28 | {3, 6, 7, 8, 10, 11, 14} | ≈ 33 µs | sí |
+| caso_04_costos_A1 | 16 | 60 | 108 → 67 | 59 | 13 etapas (ver JSON) | ≈ 64 µs | sí |
+| caso_05_grande | 300 | 1500 | 3170 → 1590 | 1421 | 259 etapas (ver JSON) | ≈ 36 ms | omitida (n > 20) |
+| entrada_G3_mochila_20_nodos (docente) | 20 | 72 | 501 → 446 | 72 | {E02, E03, E04, E06, E08, E12} | ≈ 99 µs | sí |
 
-**Parte 2: cobertura de auditoría**
+**Parte 2: cobertura mínima de auditoría (menor cantidad de interacciones)**
 
-| Caso | Interacciones | Categorías | Auditadas (voraz) | Cantidad | Óptimo | Razón voraz/óptimo | Cota H_d | Tiempo |
+| Caso | n | r | Auditadas (voraz) | Cantidad | Óptimo | Razón voraz/óptimo | Cota H_d | Tiempo |
 |---|---|---|---|---|---|---|---|---|
-| caso_01_etapa0 | 5 | 5 | {1, 4} | 2 | 2 | 1,00 | 1,83 | ≈ 3 µs |
+| caso_01_etapa0 | 5 | 5 | {1, 4} | 2 | 2 | 1,00 | 1,83 | ≈ 4 µs |
 | caso_02_trampa_voraz | 3 | 6 | {1, 2, 3} | 3 | 2 | **1,50** | 2,08 | ≈ 3 µs |
-| caso_03_mediano | 14 | 12 | {1, 6, 7, 9, 11} | 5 | 5 | 1,00 | 2,45 | ≈ 10 µs |
-| caso_04_costos_A1 (costos) | 12 | 10 | {1, 3, 5, 12} | costo 10 | costo 9 | 1,11 | 2,59 | ≈ 9 µs |
-| caso_05_grande | 200 | 80 | 11 interacciones | 11 | no calculado | — | 3,32 | ≈ 0,5 ms |
-| entrada_G3_mochila_20_nodos (docente, costos) | 35 | 12 | {E01 parcial, E11 completa, E12 completa, E13 completa, E18 parcial} | costo 25 | costo 24 | 1,04 | 2,08 | ≈ 20 µs |
+| caso_03_mediano | 14 | 12 | {1, 6, 7, 9, 11} | 5 | 5 | 1,00 | 2,45 | ≈ 8 µs |
+| caso_04_costos_A1 | 12 | 10 | {2, 5, 8} | 3 | 3 | 1,00 | 2,59 | ≈ 7 µs |
+| caso_05_grande | 200 | 80 | 11 interacciones | 11 | no calculado | — | 3,32 | ≈ 0,6 ms |
+| entrada_G3_mochila_20_nodos (docente) | 20 | 12 | {E01, E03, E06, E16} | 4 | 4 | 1,00 | 2,08 | ≈ 12 µs |
+
+**Variante A1: cobertura ponderada por costo (resultado aparte, solo en los casos con costos)**
+
+| Caso | n | r | Auditadas (voraz ponderado) | Costo voraz | Costo óptimo | Razón | Cota H_d | Tiempo |
+|---|---|---|---|---|---|---|---|---|
+| caso_04_costos_A1 | 12 | 10 | {1, 3, 5, 12} | 10 | 9 | 1,11 | 2,59 | ≈ 9 µs |
+| entrada_G3_mochila_20_nodos (docente) | 35 | 12 | {E01 parcial, E11 completa, E12 completa, E13 completa, E18 parcial} | 25 | 24 | 1,04 | 2,08 | ≈ 26 µs |
 
 **Lectura de los resultados.**
 
 - La DP coincide con la fuerza bruta en los cinco casos donde esta se ejecutó (n ≤ 20).
+- Minimizar la cantidad (Parte 2) y minimizar el costo (A1) son objetivos distintos: en el caso 4 la Parte 2 audita 3 interacciones y la A1 audita 4, porque cuatro baratas pueden costar menos que tres caras.
 - En el caso 2 se ve que el voraz **no es óptimo**: elige primero el conjunto más grande y usa 3 interacciones frente a las 2 del óptimo. La razón 1,5 respeta la cota H_d = 2,08.
-- En el caso 4 (Variante A1, con costos) el voraz paga 10 frente al óptimo 9; razón 1,11 ≤ H_d.
+- En la Variante A1 del caso 4 el voraz paga 10 frente al óptimo 9; razón 1,11 ≤ H_d.
 - La razón voraz/óptimo nunca supera la cota; el tiempo de la DP crece con n·B (el caso 5 tiene 451 801 celdas y tarda decenas de milisegundos).
 
 ### 7.4 Ejemplo de traza (caso_01_etapa0)
@@ -330,25 +338,37 @@ La traza completa de cada caso (incluida la tabla DP completa en los casos peque
 
 ### 7.5 El caso del docente (`entrada_G3_mochila_20_nodos`)
 
-El archivo del docente describe 20 etapas en serie (E01…E20), 12 categorías de riesgo (R01…R12, con una *importancia* de 2 a 5) y, para cada etapa, una o dos **variaciones de auditoría** (`parcial` y/o `completa`), cada una con su costo y los riesgos que cubre. Se lee con el lector de `experimentos/casos.py`, que lo convierte a las mismas instancias del núcleo sin tocar los algoritmos:
+El archivo del docente describe 20 etapas en serie (E01…E20), 12 categorías de riesgo (R01…R12, con una *importancia* de 2 a 5) y, para cada etapa, la lista de riesgos que cubre su **auditoría completa** y una o dos **variaciones de auditoría** (`parcial` y/o `completa`), cada una con su costo. Se lee con el lector de `experimentos/casos.py`, que lo convierte a las mismas instancias del núcleo sin tocar los algoritmos:
 
 | Campo del archivo | Instancia del núcleo |
 |---|---|
 | `duracion_normal`, `costo_aceleracion`, `reduccion_tiempo_si_acelera` de la etapa i | t_i, c_i, d_i |
 | `presupuesto_aceleracion_B` = 72 | B de la Parte 1 |
-| cada **variación** de auditoría de cada etapa (35 en total) | una interacción j: S_j = riesgos que cubre, a_j = su costo |
+| `riesgos_cubiertos_auditoria_completa` de cada etapa | **Parte 2:** una interacción j por etapa (n = 20), S_j = esos riesgos, sin costos |
+| cada **variación** de auditoría de cada etapa | **Variante A1:** una interacción por variación (n = 35), S_j = riesgos que cubre, a_j = su costo |
 | `categorias_riesgo` (12) | U = {1..12}; `importancia` = peso w_k |
 | `presupuesto_conjunto_aceleracion_y_auditoria` = 100 | presupuesto B de la Variante B |
 | `flujo` | se valida como DAG (etapas existentes, sin ciclos ni aristas repetidas); al ser la cadena E01→…→E20, la Mochila es exacta y la heurística de la Variante C sirve de contraste |
 
-Dos observaciones sobre el modelo. Primero, como las variaciones traen costo, la Parte 2 es la **Variante A1** (cobertura ponderada, cota H_d, Chvátal 1979), con d = 4 y H_4 = 2,08. Segundo, de cada etapa se audita **a lo sumo una variación** (no tiene sentido pagar `parcial` y `completa` de la misma etapa); el ejecutor comprueba esa regla sobre la elección del voraz y, si la viola, la repara conservando la variación que cubre la unión.
+**Sobre el modelo.** La Parte 2 pide el menor número de auditorías, así que cada etapa aporta su auditoría completa. Usar en su lugar las 35 variaciones sin costo no cambiaría el óptimo, porque cada variación está contenida en la auditoría completa de su etapa. La Parte 2 y la Variante A1 son Cobertura de Conjuntos estándar, sin restricciones entre interacciones; por eso las cotas H_d citadas se aplican directamente. En ambas d = 4 y H_4 = 2,08.
 
 **Resultados.**
 
 - **Parte 1.** Se aceleran E02, E03, E04, E06, E08 y E12 con costo 72 de 72: la duración baja de 501 a **446** (reducción 55). La fuerza bruta sobre 2²⁰ subconjuntos da la misma reducción.
-- **Parte 2.** El voraz audita {E01 parcial, E12 completa, E13 completa, E11 completa, E18 parcial} con costo **25** y cubre las 12 categorías. El óptimo es **24** (calculado con la DP sobre máscaras, ver §6.4 y `docs/03`; se confirmó además por enumeración de todas las selecciones de hasta 7 opciones). La razón 25/24 = 1,04 respeta la cota H_4 = 2,08. El voraz **no es óptimo**, pero se queda a una unidad.
+- **Parte 2 (menor cantidad).** El voraz audita **4** interacciones y cubre las 12 categorías. Su traza:
+
+| Paso | Interacción | Categorías nuevas | Cubiertas | Pendientes |
+|---|---|---|---|---|
+| 1 | E01 | {R01, R02, R03, R10} | 4 | 8 |
+| 2 | E16 | {R04, R05, R09, R12} | 8 | 4 |
+| 3 | E06 | {R07, R08, R11} | 11 | 1 |
+| 4 | E03 | {R06} | 12 | 0 |
+
+El óptimo es también **4** (por ejemplo {E02, E03, E04, E05}, calculado con la DP sobre máscaras de §6.4): razón 1,00 ≤ H_4 = 2,08.
+
+- **Variante A1 (menor costo).** El voraz ponderado audita {E01 parcial, E12 completa, E13 completa, E11 completa, E18 parcial} con costo **25** y cubre las 12 categorías. El óptimo es **24** ({E07 completa, E17 completa, E18 completa, E19 parcial}): razón 25/24 = 1,04 ≤ H_4 = 2,08. El voraz **no es óptimo**, pero se queda a una unidad.
 - **Contraste con la Variante C.** La heurística de la ruta crítica, ejecutada sobre el flujo del archivo (20 etapas, 19 precedencias), acelera las mismas etapas {E02, E03, E04, E06, E08, E12} y también llega a **446**. Es lo esperado: en una cadena todas las etapas están siempre en la ruta crítica, así que acelerar una reduce la duración en su d_i completo y el problema es la Mochila. Si el flujo tuviera ramas, la Mochila dejaría de aplicar y el ejecutor la omite y resuelve solo la Variante C.
-- **Variante B (presupuesto conjunto 100).** La auditoría debe cubrir todo y lo que sobra se usa para acelerar. La solución exacta toma la cobertura de costo mínimo a\* = 24 y resuelve la DP con 100 − 24 = 76: acelera E03, E04, E06, E08, E12 y E16 y la duración final es **443** (reducción 58). Con la cobertura del voraz (a = 25) quedan 75 para acelerar y la duración es **444** (reducción 57). Se pierde **1 unidad de tiempo** por el exceso de una unidad en la auditoría, que es lo que predice el análisis: el exceso de costo de la cobertura voraz resta presupuesto a la Mochila, y esa pérdida está acotada porque la última fila de la tabla DP ya contiene la mejor reducción para cada presupuesto posible.
+- **Variante B (presupuesto conjunto 100).** La auditoría debe cubrir todo y lo que sobra se usa para acelerar. La solución exacta toma la cobertura de costo mínimo a\* = 24 y resuelve la DP con 100 − 24 = 76: acelera E03, E04, E06, E08, E12 y E16 y la duración final es **443** (reducción 58). Con la cobertura del voraz ponderado (a = 25) quedan 75 para acelerar y la duración es **444** (reducción 57). El exceso de una unidad en la auditoría cuesta **1 unidad de tiempo**: es la diferencia entre las posiciones 76 y 75 de la última fila de la tabla DP, que contiene la mejor reducción para cada presupuesto.
 
 La salida completa, con la traza paso a paso y los ids originales (E01, R01, «E12 completa»), está en `experimentos/resultados/casos/entrada_G3_mochila_20_nodos_traza.md`. Junto a ella se guardan la tabla DP completa (`_dp.csv`, 21 × 73 celdas) y el tiempo de cada repetición (`_tiempos.csv`). En la reconstrucción de la DP, cada paso muestra las dos opciones que compara la recurrencia (no acelerar: DP[i−1][b]; acelerar: DP[i−1][b−c_i] + d_i) y cuál gana.
 
@@ -389,7 +409,7 @@ Un tiempo aislado («tardó X segundos») no valida nada: lo que se contrasta es
 
 Más allá de lo exigido para esta entrega, el repositorio incluye:
 
-- **Variante A1** (auditoría ponderada por costo): voraz ponderado con cota H_d (Chvátal, 1979) y su exacto. Ya se ejecuta sobre los casos con `costos`.
+- **Variante A1** (auditoría ponderada por costo): voraz ponderado con cota H_d (Chvátal, 1979) y su exacto. Se ejecuta sobre el caso del docente y los casos con `costos`, como resultado aparte de la Parte 2.
 - **Variante B** (presupuesto conjunto), que ya se ejecuta sobre el caso del docente (§7.5): cobertura de costo mínimo a\* más Mochila con el presupuesto restante, comparada con la cobertura voraz.
 - **Variante C** (etapas en paralelo, DAG, ruta crítica en O(n+m)), con sus algoritmos exactos, heurísticas y reducciones. La NP-dureza fuerte del compromiso tiempo-costo discreto se apoya en De, Dunne, Ghosh y Wells (1997).
 - **Validación experimental:** tiempo medido frente a T(n) teórico con 21 ajustes por mínimos cuadrados, escalas log-log y razones de aproximación (informe en `docs/05_validacion_experimental.md`).
@@ -400,7 +420,7 @@ Más allá de lo exigido para esta entrega, el repositorio incluye:
 ## 9. Limitaciones y pendientes
 
 - **Casos del docente:** se dispone de un solo caso del docente (`entrada_G3_mochila_20_nodos`, §7.5); los otros cinco son de ejemplo propios (semilla fija, en `casos/`). El lector reconoce los dos formatos (el propio y el del docente). Si llegan casos con otra estructura, solo hay que adaptar `experimentos/casos.py`, sin tocar los algoritmos.
-- **Interpretación de las variaciones de auditoría:** se asumió que `parcial` y `completa` de una misma etapa son opciones excluyentes y que cada variación es una interacción de la Parte 2. Conviene confirmarlo con el docente.
+- **Interpretación de las variaciones de auditoría:** en la Variante A1 cada variación es una interacción independiente, de modo que en otra instancia una solución podría incluir las dos variaciones de una misma etapa. En el caso del docente ni el voraz ni el óptimo lo hacen. Imponer «a lo sumo una por etapa» sería otro problema, sin la cota citada.
 - **Tiempos:** son del equipo donde se ejecutó (Python puro). Lo que se valida es la forma del crecimiento, no los segundos.
 - **Heurísticas de las variantes B y C:** son factibles pero no tienen factor de aproximación demostrado (hay contraejemplos documentados en `docs/04_aproximaciones.md`).
 - **La Parte 1 solo es eficiente si B es moderado:** el algoritmo es pseudo-polinomial (§6.1).

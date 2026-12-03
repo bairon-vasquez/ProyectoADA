@@ -54,9 +54,40 @@ Cuando todos los a_j = 1, se recupera §1. El test `test_a1_voraz_respeta_cota_h
 
 ## 3. Variante B — sin garantía de aproximación
 
-- **Cobertura obligatoria con cobertura exacta:** es **exacta**, no una aproximación (ver la prueba de optimalidad en [03_eficiencia_exactos.md](03_eficiencia_exactos.md)). Con el voraz ponderado en la cobertura, el costo de cobertura es ≤ H_d · a(C\*), pero el presupuesto restante para la Mochila baja, y el efecto sobre el objetivo no está acotado por un factor constante: se trata como heurística.
+- **Cobertura obligatoria con cobertura exacta:** es **exacta**, no una aproximación (ver la prueba de optimalidad en [03_eficiencia_exactos.md](03_eficiencia_exactos.md)). Con el voraz ponderado en la cobertura, el costo de cobertura es ≤ H_d · a(C\*), pero el presupuesto restante para la Mochila baja, y el efecto sobre el objetivo no está acotado por un factor constante: se trata como heurística (cotas de la pérdida en §3.1).
 - **Heurística para λ general:** garantiza solo (i) factibilidad (costo ≤ B) y (ii) no ser peor que "acelerar sin auditar nada" (el prefijo vacío es candidato). Ambas se verifican en `test_b_heuristica_factible_y_acotada`.
 - **No es óptima.** Contraejemplo (verificado por ejecución), con λ = 2, B = 16, etapas t = (13, 14, 2), c = (5, 9, 8), d = (6, 14, 1) y categorías con pesos w = (1, 3, 1, 1); interacciones S₁ = {1, 3, 4} con a = 3, S₂ = {4} con a = 2, S₃ = {1, 2} con a = 5 (1-based). El exacto audita {S₂, S₃} y acelera la etapa 2: objetivo **17**. La heurística elige primero S₁ (razón peso/costo 3/3 = 1, la mejor), luego S₃; ningún prefijo de esa secuencia (21, 21, 23) mejora al vacío, y termina con objetivo **21** (acelera las etapas 1 y 2 sin auditar). La causa: la cobertura voraz decide por razón beneficio/costo sin considerar cuánto presupuesto le quita a la Mochila, y el óptimo {S₂, S₃} no es un prefijo de su secuencia.
+
+### 3.1 Cobertura obligatoria: cuánto tiempo se pierde al cubrir con el voraz
+
+Sea f(b) = DP[n][b] la máxima reducción de la cadena con presupuesto b. Es la **última fila** de la tabla, así que una sola tabla O(n·B) responde para todos los presupuestos, y f es **no decreciente**. Sea a\* el costo mínimo de cubrir U, a_g el del voraz ponderado y d = max|S_j|. Por §2,
+
+$$a^* \le a_g \le H_d\cdot a^*.$$
+
+La solución exacta dura Σt − f(B − a\*) y, si a_g ≤ B, la del voraz dura Σt − f(B − a_g). La **pérdida** es
+
+$$P = f(B-a^*) - f(B-a_g)\ \ge 0 \quad\text{(porque } a_g\ge a^* \text{ y } f \text{ es no decreciente).}$$
+
+**Cota 1 (con a\*).** Como a_g es entero, a_g ≤ ⌊H_d·a\*⌋; y a_g ≤ B. Luego B − a_g ≥ max(0, B − ⌊H_d·a\*⌋) y, por monotonía,
+
+$$P \le f(B-a^*) - f\big(\max(0,\;B-\lfloor H_d\,a^*\rfloor)\big).\qquad\blacksquare$$
+
+**Cota 2 (sin a\*).** De a_g ≤ H_d·a\* sale a\* ≥ ⌈a_g / H_d⌉, y entonces
+
+$$P \le f\big(B-\lceil a_g/H_d\rceil\big) - f(B-a_g).\qquad\blacksquare$$
+
+La cota 2 se calcula **sin resolver la cobertura exacta** (que es NP-difícil): basta correr el voraz y mirar dos posiciones de la última fila. Cuando a_g está cerca de a\*, su ventana de presupuesto, a_g·(1 − 1/H_d), es más angosta que la de la cota 1, a\*·(H_d − 1); se puede tomar el mínimo de las dos.
+
+**No hay factor constante.** Con r = 2, S₁ = {1} (a = 1), S₂ = {1, 2} (a = 3) y una sola etapa con t = M + 1, c = 1, d = M:
+
+- el voraz elige S₁ (razón 1 < 1,5) y luego S₂: a_g = 4; el óptimo es S₂ sola: a\* = 3;
+- con B = 4 la exacta acelera la etapa y dura **1**; con el voraz no queda presupuesto y dura **M + 1**.
+
+La razón de duraciones es M + 1, tan grande como se quiera, aunque el exceso de auditoría es de **una sola unidad**: f es escalonada y esa unidad puede valer toda la reducción. Además, aquí P = M iguala las dos cotas: **no se pueden mejorar** en general.
+
+**El voraz puede no tener solución.** Con B = 3 en el mismo ejemplo, a\* = 3 ≤ B < a_g = 4: la exacta tiene solución y la del voraz no cabe. La solución con voraz solo está garantizada si B ≥ H_d·a\*; con a\* ≤ B < H_d·a\* depende de la instancia.
+
+Código: `perdida_voraz` en [core/combinado.py](../core/combinado.py) (O(d) por presupuesto, dada la fila). Pruebas en `tests/test_variantes.py`; experimento en [05_validacion_experimental.md](05_validacion_experimental.md) §2.6.
 
 ## 4. Variante C — heurística de aceleración en la ruta crítica
 
@@ -71,5 +102,6 @@ Cuando todos los a_j = 1, se recupera §1. El test `test_a1_voraz_respeta_cota_h
 | Parte 2 | Voraz | ≤ H_d · OPT ≤ H_r · OPT |
 | A1 | Voraz ponderado | ≤ H_d · OPT |
 | B | Obligatoria + cobertura exacta | Óptima |
+| B | Obligatoria + cobertura voraz | Costo de auditoría ≤ H_d · a\*; pérdida ≤ cotas de §3.1; sin factor constante |
 | B | Heurística λ general | Factible; ≤ "sin auditar"; sin factor |
 | C | Heurística iterativa | Factible; nunca empeora; sin factor |

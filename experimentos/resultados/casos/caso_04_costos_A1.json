@@ -30,18 +30,18 @@
     },
     "complejidad": "T(n, B) = O(n·B), pseudo-polinomial",
     "celdas_dp": 1037,
-    "tiempo_s": 7.569999979750719e-05,
-    "tiempo_min_s": 7.529999857069924e-05,
-    "tiempo_max_s": 8.430000161752105e-05,
+    "tiempo_s": 6.44999963697046e-05,
+    "tiempo_min_s": 6.249999569263309e-05,
+    "tiempo_max_s": 6.849999772384763e-05,
     "repeticiones": 7,
     "tiempos_s": [
-      8.430000161752105e-05,
-      7.779999941703863e-05,
-      7.529999857069924e-05,
-      7.560000085504726e-05,
-      7.569999979750719e-05,
-      7.609999920532573e-05,
-      7.569999979750719e-05
+      6.849999772384763e-05,
+      6.289999873843044e-05,
+      6.320000102277845e-05,
+      6.249999569263309e-05,
+      6.44999963697046e-05,
+      6.750000466126949e-05,
+      6.740000389982015e-05
     ],
     "traza": {
       "etapas": [
@@ -1404,25 +1404,126 @@
     "entrada": {
       "interacciones": 12,
       "categorias": 10,
+      "variante": "Parte 2",
+      "d": 7
+    },
+    "complejidad": "factibilidad O(n·r); T(n, r) = O(n·r·min(n, r))",
+    "cota": "G ≤ H_d · óptimo (Johnson 1974; Chvátal 1979)",
+    "H_d": 2.5928571428571425,
+    "H_r": 2.9289682539682538,
+    "tiempo_s": 7.499998901039362e-06,
+    "tiempo_min_s": 6.000002031214535e-06,
+    "tiempo_max_s": 1.990000600926578e-05,
+    "repeticiones": 7,
+    "tiempos_s": [
+      1.990000600926578e-05,
+      1.200000406242907e-05,
+      9.099996532313526e-06,
+      6.499991286545992e-06,
+      6.000002031214535e-06,
+      6.600006599910557e-06,
+      7.499998901039362e-06
+    ],
+    "factible": true,
+    "resultado": {
+      "interacciones_auditadas": [
+        2,
+        5,
+        8
+      ],
+      "orden_de_eleccion": [
+        5,
+        2,
+        8
+      ],
+      "cantidad": 3,
+      "costo_total": 3,
+      "categorias_cubiertas": 10,
+      "categorias_totales": 10,
+      "cobertura_completa": true
+    },
+    "traza": {
+      "pasos": [
+        {
+          "paso": 1,
+          "interaccion": 5,
+          "categorias_nuevas": [
+            1,
+            2,
+            4,
+            5,
+            6,
+            8,
+            9
+          ],
+          "n_nuevas": 7,
+          "costo_a": 1,
+          "costo_acumulado": 1,
+          "categorias_cubiertas": 7,
+          "categorias_pendientes": 3
+        },
+        {
+          "paso": 2,
+          "interaccion": 2,
+          "categorias_nuevas": [
+            3,
+            7
+          ],
+          "n_nuevas": 2,
+          "costo_a": 1,
+          "costo_acumulado": 2,
+          "categorias_cubiertas": 9,
+          "categorias_pendientes": 1
+        },
+        {
+          "paso": 3,
+          "interaccion": 8,
+          "categorias_nuevas": [
+            10
+          ],
+          "n_nuevas": 1,
+          "costo_a": 1,
+          "costo_acumulado": 3,
+          "categorias_cubiertas": 10,
+          "categorias_pendientes": 0
+        }
+      ]
+    },
+    "verificacion": {
+      "metodo": "exacto por fuerza bruta",
+      "optimo": 3,
+      "optimo_interacciones": [
+        1,
+        2,
+        8
+      ],
+      "razon_voraz_sobre_optimo": 1.0,
+      "cumple_cota_Hd": true
+    }
+  },
+  "variante_a1": {
+    "entrada": {
+      "interacciones": 12,
+      "categorias": 10,
       "variante": "A1 (costos)",
       "d": 7
     },
-    "complejidad": "T(n, r) = O(n·r²)",
+    "complejidad": "factibilidad O(n·r); T(n, r) = O(n·r·min(n, r))",
     "cota": "G ≤ H_d · óptimo (Chvátal, 1979)",
     "H_d": 2.5928571428571425,
     "H_r": 2.9289682539682538,
-    "tiempo_s": 1.049999991664663e-05,
-    "tiempo_min_s": 9.60000033956021e-06,
-    "tiempo_max_s": 2.519999907235615e-05,
+    "tiempo_s": 8.999995770864189e-06,
+    "tiempo_min_s": 8.200004231184721e-06,
+    "tiempo_max_s": 1.6999998479150236e-05,
     "repeticiones": 7,
     "tiempos_s": [
-      2.519999907235615e-05,
-      1.2700000297627412e-05,
-      1.049999991664663e-05,
-      1.0400000974186696e-05,
-      9.60000033956021e-06,
-      1.1400001312722452e-05,
-      9.700001101009548e-06
+      1.6999998479150236e-05,
+      1.0899995686486363e-05,
+      8.999995770864189e-06,
+      8.200004231184721e-06,
+      8.400005754083395e-06,
+      1.5000012353993952e-05,
+      8.29999044071883e-06
     ],
     "factible": true,
     "resultado": {

@@ -5,8 +5,8 @@ Una figura de tres paneles por serie experimental:
   B. cociente medido / (c·T): debe ser ≈ 1 (constante) si el T(n) deducido es correcto;
   C. escala log-log con la pendiente estimada (series polinomiales) o semilog con el
      factor de crecimiento por +1 (series exponenciales).
-Más: razón voraz/óptimo vs. H_r, razón de las heurísticas, resumen de pendientes y la tabla
-de ajustes. Paleta validada con scripts/validate_palette.js (slots 1-3, todos los pares).
+Más: razón voraz/óptimo vs. H_r, razón de las heurísticas, pérdida de la Variante B por usar el
+voraz, resumen de pendientes y la tabla de ajustes. Paleta validada con scripts/validate_palette.js (slots 1-3, todos los pares).
 
 Uso:  python -m visualizacion.graficas
 """
@@ -288,6 +288,58 @@ def figura_razon_heuristicas(carpeta: Path, destino: Path) -> pd.DataFrame:
     return pd.DataFrame(filas)
 
 
+def figura_perdida_variante_b(carpeta: Path, destino: Path) -> pd.DataFrame:
+    """Variante B: reducción perdida por cubrir con el voraz, frente a sus cotas. Devuelve la tabla por n."""
+    d = pd.read_csv(carpeta / "razon_variante_b.csv")
+    factible = d[(d["factible_voraz"] == 1) & (d["holgura"] > 0)]  # con holgura 0 la pérdida es 0 o no hay solución
+    tabla = factible.groupby("n").agg(
+        instancias=("perdida", "size"), perdida_media=("perdida", "mean"), perdida_max=("perdida", "max"),
+        perdida_pct_media=("perdida_pct", "mean"), cota_con_a_estrella_media=("cota_con_a_estrella", "mean"),
+        cota_sin_a_estrella_media=("cota_sin_a_estrella", "mean")).reset_index()
+
+    fig, axs = plt.subplots(1, 2, figsize=(12.5, 4.6), constrained_layout=True, gridspec_kw={"width_ratios": [1.5, 1]})
+    fig.suptitle("Variante B: tiempo perdido por cubrir con el voraz en vez de la cobertura óptima",
+                 fontsize=12.5, fontweight="bold", x=0.01, ha="left")
+    pos = np.arange(len(tabla))
+    ax = axs[0]
+    for col, etiqueta, color, marca in (
+        ("cota_con_a_estrella_media", "cota media (usa a*)", NARANJA, "s"),
+        ("cota_sin_a_estrella_media", "cota media (sin a*)", AQUA, "^"),
+        ("perdida_media", "pérdida media medida", AZUL, "o"),
+    ):
+        ax.plot(pos, tabla[col], color=color, lw=1.6, zorder=3)
+        _punto(ax, pos, tabla[col], color, marca=marca)
+        ax.plot([], [], color=color, marker=marca, label=etiqueta)
+    ax.set_xticks(pos)
+    ax.set_xticklabels([str(v) for v in tabla["n"]])
+    ax.set_ylim(0, None)
+    ax.set_title("A. Pérdida y cotas según el tamaño (holgura > 0)", loc="left", fontsize=10.5)
+    ax.set_xlabel("n (etapas = interacciones)")
+    ax.set_ylabel("unidades de tiempo")
+    ax.legend(loc="upper right")
+
+    ax = axs[1]
+    holguras = sorted(d["holgura"].unique())
+    x = np.arange(len(holguras))
+    sin_solucion = [100 * (d[d["holgura"] == h]["factible_voraz"] == 0).mean() for h in holguras]
+    pierde = [100 * (d[d["holgura"] == h]["perdida"] > 0).mean() for h in holguras]
+    for desfase, valores, color, etiqueta in ((-0.19, sin_solucion, NARANJA, "el voraz no cabe en B"),
+                                              (0.19, pierde, AZUL, "cabe, pero pierde tiempo")):
+        ax.bar(x + desfase, valores, width=0.36, color=color, label=etiqueta, zorder=3)
+        for xi, v in zip(x + desfase, valores):
+            ax.text(xi, v + 0.8, f"{v:.0f} %", ha="center", va="bottom", fontsize=8.5, color=TINTA_2)
+    ax.set_xticks(x)
+    ax.set_xticklabels([f"{h:g}" for h in holguras])
+    ax.set_ylim(0, max(sin_solucion + pierde) * 1.35)
+    ax.set_title("B. Efecto de la holgura del presupuesto", loc="left", fontsize=10.5)
+    ax.set_xlabel("holgura  (B = a* + holgura · Σc)")
+    ax.set_ylabel("% de las instancias")
+    ax.legend(loc="upper right")
+    fig.savefig(destino, dpi=150)
+    plt.close(fig)
+    return tabla
+
+
 # ------------------------------------------------------------------ resumen de pendientes
 
 def figura_resumen(tabla: pd.DataFrame, destino: Path) -> None:
@@ -340,6 +392,9 @@ def main(carpeta: Path = RESULTADOS, salida: Path = FIGURAS) -> list[Path]:
     t_sc = figura_razon_set_cover(carpeta, salida / "razon_set_cover.png")
     t_h = figura_razon_heuristicas(carpeta, salida / "razon_heuristicas.png")
     rutas += [salida / "razon_set_cover.png", salida / "razon_heuristicas.png"]
+    t_b = figura_perdida_variante_b(carpeta, salida / "perdida_variante_b.png")
+    t_b.round(4).to_csv(salida / "tabla_perdida_variante_b.csv", index=False, encoding="utf-8")
+    rutas += [salida / "perdida_variante_b.png", salida / "tabla_perdida_variante_b.csv"]
 
     tabla = aj.resumen(carpeta)
     figura_resumen(tabla, salida / "resumen_pendientes.png")

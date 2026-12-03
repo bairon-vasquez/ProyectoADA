@@ -170,3 +170,15 @@ Bitácora de lo que se hizo en cada prompt/fase. Se agrega una entrada nueva al 
 - Se conservó nuestra versión de `core/set_cover.py`, `core/combinado.py`, `CLAUDE.md`, el caso y la traza (admiten grupos «una variación por etapa» y tienen más tests). Se descartaron `cargar_caso.py`, `correr_caso.py`, `cobertura_exacta_dp`, `combinado_cobertura_obligatoria_dp` y `test_caso_profesora.py`.
 - Se integró lo único nuevo que aportaba, dentro de nuestros módulos: **Variante C** sobre el flujo del caso (`resolver_variante_c`; el flujo se lee como DAG y los flujos con ramas omiten la Mochila), **`<id>_dp.csv`** y **`<id>_tiempos.csv`** (formato `medir.COLUMNAS`), y las **dos opciones de la recurrencia** (sin acelerar / acelerando) en la traza de la DP.
 - Tests: 414 pasan (20 nuevos: Variante C en cadena y en diamante, CSV de DP y tiempos, columnas de la recurrencia, Variante B por máscaras contra la enumeración, errores de flujo).
+
+## Prompts 21-22 — Retroalimentación de la primera entrega y corrección de la Parte 2
+
+- Retroalimentación: 13 de 17 criterios conformes; 4 observaciones con la misma causa (en el caso del docente se presentó la A1 como Parte 2 y se agregó la restricción "una variación por etapa"). Estado y plan en `docs/07_estado_y_plan_final.md`.
+- Paso 1: `Caso.cobertura` (Parte 2, a_j = 1, una interacción por etapa) y `Caso.cobertura_costos` (A1, aparte); salida `parte2` y `variante_a1` con trazas separadas; se eliminaron la reparación y los grupos (también en `core`).
+- Caso docente: Parte 2 = 4 (óptimo 4); A1 = 25 (óptimo 24); Variante B 443 exacta y 444 con voraz. 391 tests pasan. Informe, manual y documentos actualizados.
+
+## Prompt 23 — Paso 2: pérdida de la Variante B por usar el voraz
+
+- Teoría en `docs/04` §3.1: dos cotas sobre la última fila de la DP (con y sin a*), ejemplo sin factor constante que las alcanza y caso a* ≤ B < a_g.
+- Código: `perdida_voraz` (`core/combinado.py`), `razon_variante_b.csv` (800 ejecuciones, n = 10…160), figura `perdida_variante_b.png`, vista en la app y pruebas.
+- Resultado: 0 violaciones de las cotas; sin pérdida en el 74 % de las ejecuciones factibles; con holgura 0 el voraz no cabe en el 41 %.

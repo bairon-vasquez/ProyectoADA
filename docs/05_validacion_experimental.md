@@ -71,6 +71,7 @@ Se miden valores, no tiempos. Todos usan instancias pequeñas para poder calcula
 | `razon_set_cover_adv.csv` | familia adversarial `generar_set_cover_adversarial(k)`: óptimo = 2 y voraz = k, con r = 2^(k+1) − 2 | k = 1 … 10 |
 | `razon_dag.csv` | `dag_heuristica` vs. `dag_exacto` | n ∈ {5,…,12}, 40 semillas por n |
 | `razon_combinado.csv` | `combinado_heuristica` vs. `combinado_exacto`, λ ∈ {1,3,10,30} | n = 8, N ∈ [8,11], r = 6 |
+| `razon_variante_b.csv` | Variante B obligatoria: duración con cobertura exacta vs. voraz, pérdida y sus cotas | n = N ∈ {10,20,40,80,160}, r = 12, 40 semillas, 4 holguras |
 
 **La familia adversarial** muestra que el voraz sí se aleja del óptimo: en bloques B_i de 2^i elementos con dos conjuntos "fila" óptimos, el voraz prefiere los bloques (que son un elemento más grandes) y toma k conjuntos frente a 2. Razón k/2 ≈ log₂(r)/2: crece sin cota con r, aunque se mantiene por debajo de H_r (§4 de [04_aproximaciones.md](04_aproximaciones.md)).
 
@@ -183,7 +184,43 @@ Las dos heurísticas que repiten rondas muestran que **O(n·r²) y O(n·(n+m)) s
 
 ![Razón de las heurísticas](../figuras/razon_heuristicas.png)
 
-### 2.6 Limitaciones
+### 2.6 Variante B: tiempo perdido por cubrir con el voraz
+
+Teoría y cotas en [04_aproximaciones.md](04_aproximaciones.md) §3.1. **Diseño:** n = N ∈ {10, 20, 40, 80, 160}, r = 12, a_j ∈ [1, 9], cada categoría en cada S_j con p = 0,25, 40 semillas por tamaño. El presupuesto es B = a\* + ⌊holgura·Σc⌋ con holgura ∈ {0; 0,1; 0,25; 0,5} (800 ejecuciones). Para cada instancia se construye **una sola** tabla DP y se leen todos los presupuestos en su última fila. a\* se calcula con el exacto por máscaras.
+
+![Pérdida de la Variante B](../figuras/perdida_variante_b.png)
+
+**Según la holgura** (200 ejecuciones cada una):
+
+| Holgura | El voraz no cabe en B | Cabe, pero pierde tiempo | Pérdida media / máxima | Pérdida media sobre la reducción exacta |
+|---|---|---|---|---|
+| 0 | 41 % | 0 % | 0 / 0 | 0 % |
+| 0,1 | 0 % | 36 % | 1,72 / 33 | 5,9 % |
+| 0,25 | 0 % | 36 % | 0,94 / 9 | 1,8 % |
+| 0,5 | 0 % | 24 % | 0,44 / 6 | 0,6 % |
+
+(Porcentajes sobre las ejecuciones de cada holgura; las medias de pérdida, sobre las que caben.)
+
+**Según el tamaño** (holgura > 0, 120 ejecuciones por n):
+
+| n | a\* medio | Exceso medio a_g − a\* | Pérdida media / máxima | Cota 1 media | Cota 2 media |
+|---|---|---|---|---|---|
+| 10 | 20,4 | 1,30 | 2,21 / 33 | 27,8 | 13,9 |
+| 20 | 12,3 | 0,95 | 1,25 / 11 | 26,9 | 9,0 |
+| 40 | 7,7 | 0,55 | 0,80 / 9 | 17,8 | 5,6 |
+| 80 | 5,4 | 0,40 | 0,52 / 5 | 10,7 | 3,9 |
+| 160 | 3,9 | 0,28 | 0,40 / 5 | 7,8 | 2,7 |
+
+**Lectura.**
+
+- **Las cotas se cumplen:** 0 violaciones en las 718 ejecuciones donde el voraz cabe.
+- **En el caso típico se pierde poco:** el voraz paga en media 1,07·a\* (máximo 1,50; es óptimo en el 59 % de las instancias) y no se pierde tiempo en el 74 % de las ejecuciones factibles.
+- **Pero el peor caso es real:** en una instancia de n = 10 se pierden 33 unidades, que son **toda** la reducción de la solución exacta.
+- **La holgura importa.** Con B justo (holgura 0) el voraz no tiene solución en el 41 % de los casos; cuando cabe, es porque a_g = a\* y no pierde nada. Con más holgura cada unidad de exceso vale menos (de 2,4 a 0,6 unidades de tiempo entre las holguras 0,1 y 0,5), porque se está más arriba en f, donde quedan etapas menos rentables.
+- **La pérdida baja al crecer n por el diseño del experimento:** con r fijo y N = n, hay más interacciones para elegir, a\* es más barato y el exceso del voraz se reduce en valor absoluto; la pérdida por unidad de exceso se mantiene entre 1,3 y 1,5. No es una propiedad general de la Variante B.
+- **Las cotas son holgadas en media** (son de peor caso), aunque se alcanzan en el ejemplo de §3.1. La cota 2, que no necesita a\*, resultó en media más ajustada que la cota 1.
+
+### 2.7 Limitaciones
 
 - Series de **5–6 tamaños** y 3–7 repeticiones: sirven para identificar el orden de crecimiento, no para estimar constantes con precisión. El rango mín.–máx. de las repeticiones (líneas finas verticales) llega a ±10 % en los tiempos más cortos (< 1 ms).
 - Los tiempos absolutos dependen del equipo y de que el código es **Python puro con ciclos explícitos**; lo que se valida es la *forma* del crecimiento (pendiente, factor, cociente constante), no los segundos.
@@ -191,6 +228,6 @@ Las dos heurísticas que repiten rondas muestran que **O(n·r²) y O(n·(n+m)) s
 - En los exactos de Set Cover y DAG el cociente llega a 1,4–1,6 en algún punto: el exacto se detiene antes de recorrer todos los subconjuntos del nivel k\*, y las instancias varían en k\*.
 - Las instancias son sintéticas con una densidad fija (p = 0,3 en Set Cover, m = 2n–4n en DAG); otras densidades cambiarían las constantes y, para el voraz, el número de rondas.
 
-### 2.7 Lista de figuras
+### 2.8 Lista de figuras
 
-Una figura de tres paneles por serie en [figuras/](../figuras/): `mochila__*`, `set_cover__*`, `dag__*` y `combinado__*` (un archivo por algoritmo y parámetro variado), además de `dag__ruta_critica__conjunto.png`, `razon_set_cover.png`, `razon_heuristicas.png` y `resumen_pendientes.png`.
+Una figura de tres paneles por serie en [figuras/](../figuras/): `mochila__*`, `set_cover__*`, `dag__*` y `combinado__*` (un archivo por algoritmo y parámetro variado), además de `dag__ruta_critica__conjunto.png`, `razon_set_cover.png`, `razon_heuristicas.png`, `perdida_variante_b.png` y `resumen_pendientes.png`.

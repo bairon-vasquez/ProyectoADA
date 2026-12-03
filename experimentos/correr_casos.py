@@ -1,4 +1,4 @@
-"""Ejecutor de casos: resultado, tiempo y traza POR CASO (Parte 1, Parte 2 y Variante A1).
+"""Ejecutor de casos: resultado, tiempo y traza POR CASO (Parte 1, Parte 2 y variantes A1, B y C).
 
 Para cada caso JSON (formato en ``experimentos/casos.py``) escribe en la carpeta de salida:
   <id>.json        resultado + tiempo + traza (máquina-legible)
@@ -113,44 +113,19 @@ def resolver_parte1(inst: InstanciaMochila, repeticiones: int) -> dict[str, Any]
 
 # ------------------------------------------------------------------------------ Parte 2
 
-def _reparar_un_por_grupo(inst: InstanciaSetCover, indices: tuple[int, ...],
-                          grupos: tuple[int, ...]) -> tuple[tuple[int, ...], dict[int, list[int]], bool]:
-    """Impone "a lo sumo una variación por etapa" sobre la elección del voraz.
+def resolver_cobertura(inst: InstanciaSetCover, ponderado: bool, repeticiones: int) -> dict[str, Any]:
+    """Parte 2 (``ponderado=False``: mínima cantidad) o Variante A1 (``ponderado=True``: mínimo costo).
 
-    Si el voraz eligió dos variaciones de la misma etapa y una de ellas cubre la unión de todas las
-    elegidas de esa etapa, se queda solo con la más barata de esas (la cobertura no cambia y el costo
-    no sube). Devuelve (índices, {grupo: opciones repetidas}, ¿quedó cumpliendo la regla?).
+    En ambas es Set Cover estándar, sin restricciones entre interacciones: así la cota H_d se aplica tal cual.
     """
-    por_grupo: dict[int, list[int]] = {}
-    for j in indices:  # ≤ min(N, r) elecciones
-        por_grupo.setdefault(grupos[j], []).append(j)
-    repetidos = {g: js for g, js in por_grupo.items() if len(js) > 1}
-    reparados: list[int] = []
-    cumple = True
-    for js in por_grupo.values():
-        if len(js) == 1:
-            reparados += js
-            continue
-        union = frozenset().union(*(inst.conjuntos[j] for j in js))
-        abarcan = [j for j in js if inst.conjuntos[j] == union]
-        if abarcan:
-            reparados.append(min(abarcan, key=lambda j: inst.a[j]))
-        else:  # ninguna variación sola cubre lo que cubrían juntas: no es reparable sin cambiar la cobertura
-            reparados += js
-            cumple = False
-    return tuple(sorted(reparados)), repetidos, cumple
-
-
-def resolver_parte2(inst: InstanciaSetCover, ponderado: bool, repeticiones: int,
-                    grupos: tuple[int, ...] = ()) -> dict[str, Any]:
     voraz_fn = cobertura_voraz_ponderada if ponderado else cobertura_voraz
     exacto_fn = cobertura_exacta_ponderada if ponderado else cobertura_exacta
-    tiempos, sol = medir(lambda: voraz_fn(inst), repeticiones)
+    tiempos, sol = medir(lambda: voraz_fn(inst), repeticiones)  # incluye la factibilidad previa O(n·r)
     d = max(len(s) for s in inst.conjuntos)
     base: dict[str, Any] = {
-        "entrada": {"interacciones": inst.n, "categorias": inst.r, "variante": "A1 (costos)" if ponderado else "Parte 2",
-                    "d": d},
-        "complejidad": "T(n, r) = O(n·r²)",
+        "entrada": {"interacciones": inst.n, "categorias": inst.r,
+                    "variante": "A1 (costos)" if ponderado else "Parte 2", "d": d},
+        "complejidad": "factibilidad O(n·r); T(n, r) = O(n·r·min(n, r))",
         "cota": "G ≤ H_d · óptimo" + (" (Chvátal, 1979)" if ponderado else " (Johnson 1974; Chvátal 1979)"),
         "H_d": numero_armonico(d), "H_r": numero_armonico(inst.r),
         **_tiempos(tiempos),
@@ -176,47 +151,38 @@ def resolver_parte2(inst: InstanciaSetCover, ponderado: bool, repeticiones: int,
                          "categorias_cubiertas": len(cubiertas), "categorias_totales": inst.r,
                          "cobertura_completa": len(cubiertas) == inst.r},
            "traza": {"pasos": pasos}}
-    medida = sol.costo if ponderado else sol.tamano
-    if grupos:  # una variación por etapa: el costo comparable es el de la elección ya reparada
-        rep, repetidos, cumple = _reparar_un_por_grupo(inst, sol.indices, grupos)
-        costo_rep = sum(inst.a[j] for j in rep)
-        res["resultado"]["una_variacion_por_etapa"] = {
-            "cumple": cumple, "etapas_repetidas": sorted(g + 1 for g in repetidos),
-            "interacciones_reparadas": [j + 1 for j in rep] if repetidos else [], "costo_reparado": costo_rep}
-        medida = costo_rep
-    if grupos and inst.r <= MAX_R_MASCARAS:  # exacto que respeta "una por etapa": O(N·2^r)
-        ex = cobertura_exacta_mascaras(inst, grupos)
-        metodo = f"exacto por DP sobre máscaras de categorías, O(N·2^r) con r = {inst.r}"
-    elif not grupos and inst.n <= MAX_N_EXACTO_SC:
-        ex = exacto_fn(inst)
-        metodo = "exacto por fuerza bruta"
+    if inst.n <= MAX_N_EXACTO_SC:
+        ex, metodo = exacto_fn(inst), "exacto por fuerza bruta"
+    elif inst.r <= MAX_R_MASCARAS:  # O(n·2^r); con a_j = 1 el costo mínimo es la cantidad mínima
+        ex = cobertura_exacta_mascaras(inst)
+        metodo = f"exacto por DP sobre máscaras de categorías, O(n·2^r) con r = {inst.r}"
     else:
         ex, metodo = None, ""
     if ex is not None:
+        medida = sol.costo if ponderado else sol.tamano
         opt = ex.costo if ponderado else ex.tamano
         res["verificacion"] = {"metodo": metodo, "optimo": opt,
                                "optimo_interacciones": sorted(j + 1 for j in ex.indices),
                                "razon_voraz_sobre_optimo": medida / opt,
                                "cumple_cota_Hd": medida <= numero_armonico(d) * opt + 1e-9}
     else:
-        motivo = (f"N = {inst.n} > {MAX_N_EXACTO_SC}" if not grupos else f"r = {inst.r} > {MAX_R_MASCARAS}")
-        res["verificacion"] = {"metodo": "exacto", "omitida": motivo}
+        res["verificacion"] = {"metodo": "exacto",
+                               "omitida": f"n = {inst.n} > {MAX_N_EXACTO_SC} y r = {inst.r} > {MAX_R_MASCARAS}"}
     return res
 
 
 # --------------------------------------------------------------------------- Variante B
 
-def resolver_variante_b(caso: Caso, p2: dict[str, Any], repeticiones: int) -> dict[str, Any]:
+def resolver_variante_b(caso: Caso, a1: dict[str, Any], repeticiones: int) -> dict[str, Any]:
     """Presupuesto conjunto: la auditoría cubre todo y lo que sobra acelera (cobertura obligatoria).
 
     Exacta: a* (mínimo costo de cubrir) y luego la DP con B − a*. Con el voraz: costo a_g ≤ H_d·a* y la DP
     con B − a_g; la diferencia de duración es lo que se pierde por el exceso de auditoría.
     """
-    cob, ch, presupuesto = caso.cobertura, caso.mochila, caso.presupuesto_conjunto
-    grupos = caso.grupo_interaccion or None
+    cob, ch, presupuesto = caso.cobertura_costos, caso.mochila, caso.presupuesto_conjunto
     inst = InstanciaCombinada(cadena=ch, cobertura=cob, B=presupuesto, lam=1)
     out: dict[str, Any] = {"presupuesto_conjunto": presupuesto,
-                           "complejidad": "T = T_cobertura + O(n·B); exacto por máscaras O(N·2^r), voraz O(N·r²)"}
+                           "complejidad": "T = T_cobertura + O(n·B); exacto por máscaras O(N·2^r), voraz O(N·r·min(N, r))"}
 
     def describir(sol, extra: dict[str, Any]) -> dict[str, Any]:
         audit = sum(cob.a[j] for j in sol.interacciones)
@@ -228,15 +194,13 @@ def resolver_variante_b(caso: Caso, p2: dict[str, Any], repeticiones: int) -> di
 
     exacta = None
     if cob.r <= MAX_R_MASCARAS:
-        tiempos, exacta = medir(lambda: combinado_cobertura_obligatoria_mascaras(inst, grupos), repeticiones)
-        out["exacta"] = describir(exacta, _tiempos(tiempos)) if exacta else {"mensaje": "infactible: a* > B"}
+        tiempos, exacta = medir(lambda: combinado_cobertura_obligatoria_mascaras(inst), repeticiones)
+        out["exacta"] = describir(exacta, _tiempos(tiempos)) if exacta else {"mensaje": "infactible: sin cobertura o a* > B"}
     else:
         out["exacta"] = {"omitida": f"r = {cob.r} > {MAX_R_MASCARAS}"}
-    if not p2.get("factible"):
+    if not a1.get("factible"):
         return out
-    r2 = p2["resultado"]
-    elegidas = tuple(j - 1 for j in (r2.get("una_variacion_por_etapa", {}).get("interacciones_reparadas")
-                                     or r2["orden_de_eleccion"]))
+    elegidas = tuple(j - 1 for j in a1["resultado"]["orden_de_eleccion"])
     audit_g = sum(cob.a[j] for j in elegidas)
     if audit_g > presupuesto:
         out["voraz"] = {"mensaje": f"la cobertura voraz cuesta {audit_g} > B conjunto {presupuesto}"}
@@ -245,7 +209,7 @@ def resolver_variante_b(caso: Caso, p2: dict[str, Any], repeticiones: int) -> di
     tiempos, mochila = medir(lambda: mochila_dp(cadena), repeticiones)
     voraz = evaluar_combinada(inst, mochila.etapas, elegidas)
     out["voraz"] = describir(voraz, {"tiempo_mochila_s": statistics.median(tiempos),
-                                     "nota": "el tiempo del voraz de cobertura está en parte2"})
+                                     "nota": "el tiempo del voraz de cobertura está en variante_a1"})
     if exacta is not None:
         out["comparacion"] = {
             "a_estrella": sum(cob.a[j] for j in exacta.interacciones), "a_voraz": audit_g,
@@ -300,13 +264,15 @@ def resolver_caso(caso: Caso, repeticiones: int = 7) -> dict[str, Any]:
         if caso.aristas:
             out["variante_c"] = resolver_variante_c(caso, repeticiones)
     if caso.cobertura is not None:
-        out["parte2"] = resolver_parte2(caso.cobertura, caso.ponderado, repeticiones, caso.grupo_interaccion)
-    if (caso.presupuesto_conjunto is not None and caso.mochila is not None and caso.cobertura is not None
+        out["parte2"] = resolver_cobertura(caso.cobertura, False, repeticiones)
+    if caso.cobertura_costos is not None:
+        out["variante_a1"] = resolver_cobertura(caso.cobertura_costos, True, repeticiones)
+    if (caso.presupuesto_conjunto is not None and caso.mochila is not None and caso.cobertura_costos is not None
             and caso.es_cadena):
-        out["variante_b"] = resolver_variante_b(caso, out["parte2"], repeticiones)
+        out["variante_b"] = resolver_variante_b(caso, out["variante_a1"], repeticiones)
     if caso.nombres_etapas or caso.nombres_interacciones:  # ids originales del archivo (E01, "E03 parcial", R01)
         out["nombres"] = {"etapas": list(caso.nombres_etapas), "interacciones": list(caso.nombres_interacciones),
-                          "categorias": list(caso.nombres_categorias)}
+                          "variaciones": list(caso.nombres_variaciones), "categorias": list(caso.nombres_categorias)}
         _anotar_nombres(out)
     return out
 
@@ -327,17 +293,17 @@ def _anotar_nombres(res: dict[str, Any]) -> None:
     if r:
         r["ruta_critica_inicial_nombres"] = [_nom(res, "etapas", i) for i in r["ruta_critica_inicial"]]
         r["ruta_critica_final_nombres"] = [_nom(res, "etapas", i) for i in r["ruta_critica_final"]]
-    if "parte2" in res and res["parte2"]["factible"]:
-        r = res["parte2"]["resultado"]
-        r["interacciones_auditadas_nombres"] = [_nom(res, "interacciones", j) for j in r["interacciones_auditadas"]]
-        v = res["parte2"]["verificacion"]
-        if "optimo_interacciones" in v:
-            v["optimo_interacciones_nombres"] = [_nom(res, "interacciones", j) for j in v["optimo_interacciones"]]
+    for clave, nombres in (("parte2", "interacciones"), ("variante_a1", "variaciones")):
+        if res.get(clave, {}).get("factible"):
+            r, v = res[clave]["resultado"], res[clave]["verificacion"]
+            r["interacciones_auditadas_nombres"] = [_nom(res, nombres, j) for j in r["interacciones_auditadas"]]
+            if "optimo_interacciones" in v:
+                v["optimo_interacciones_nombres"] = [_nom(res, nombres, j) for j in v["optimo_interacciones"]]
     for clave in ("exacta", "voraz"):
         s = res.get("variante_b", {}).get(clave, {})
         if "etapas_aceleradas" in s:
             s["etapas_aceleradas_nombres"] = [_nom(res, "etapas", i) for i in s["etapas_aceleradas"]]
-            s["interacciones_auditadas_nombres"] = [_nom(res, "interacciones", j) for j in s["interacciones_auditadas"]]
+            s["interacciones_auditadas_nombres"] = [_nom(res, "variaciones", j) for j in s["interacciones_auditadas"]]
 
 
 def _lista_n(res: dict[str, Any], clave: str, xs) -> str:
@@ -346,6 +312,41 @@ def _lista_n(res: dict[str, Any], clave: str, xs) -> str:
 
 def _lista(xs) -> str:
     return "{" + ", ".join(str(x) for x in xs) + "}" if xs else "∅"
+
+
+def _traza_cobertura(res: dict[str, Any], sec: dict[str, Any], titulo: str, nombres: str,
+                     ponderado: bool) -> list[str]:
+    """Sección de la traza de un voraz de cobertura (Parte 2 o Variante A1)."""
+    e = sec["entrada"]
+    L = [f"## {titulo}", "",
+         f"- Entrada: n = {e['interacciones']} interacciones, r = {e['categorias']} categorías (d = {e['d']}).",
+         f"- Tiempo: **{sec['tiempo_s']:.6f} s** (mediana de {sec['repeticiones']} repeticiones). "
+         f"{sec['complejidad']}."]
+    if not sec["factible"]:
+        return L + ["", "**" + sec["resultado"]["mensaje"] + "**", ""]
+    r, v = sec["resultado"], sec["verificacion"]
+    L += [f"- **Interacciones auditadas: {_lista_n(res, nombres, r['interacciones_auditadas'])}** "
+          f"(orden de elección: {', '.join(_nom(res, nombres, j) for j in r['orden_de_eleccion'])}) · "
+          f"cantidad {r['cantidad']}" + (f" · costo total {r['costo_total']}." if ponderado else "."),
+          f"- Cobertura: {r['categorias_cubiertas']}/{r['categorias_totales']} categorías "
+          f"({'completa' if r['cobertura_completa'] else 'INCOMPLETA'}).",
+          f"- Cota: {sec['cota']} · H_d = {sec['H_d']:.3f} · H_r = {sec['H_r']:.3f}."]
+    if "optimo" in v:
+        L.append(f"- Verificación con {v['metodo']}: óptimo = {v['optimo']} "
+                 f"({_lista_n(res, nombres, v['optimo_interacciones'])}); "
+                 f"razón voraz/óptimo = {v['razon_voraz_sobre_optimo']:.3f}; "
+                 f"{'cumple' if v['cumple_cota_Hd'] else 'NO cumple'} la cota H_d.")
+    else:
+        L.append(f"- Verificación omitida ({v['omitida']}).")
+    extra = ["costo a", "a/nuevas", "costo acumulado"] if ponderado else []
+    cabecera = ["paso", "interacción", "categorías nuevas", "#nuevas", *extra, "cubiertas", "pendientes"]
+    L += ["", "### Elecciones del voraz", "", "| " + " | ".join(cabecera) + " |", "|" + "---|" * len(cabecera)]
+    for q in sec["traza"]["pasos"]:
+        costo = [q["costo_a"], f"{q['razon_a_sobre_nuevas']:.3f}", q["costo_acumulado"]] if ponderado else []
+        fila = [q["paso"], _nom(res, nombres, q["interaccion"]), _lista_n(res, "categorias", q["categorias_nuevas"]),
+                q["n_nuevas"], *costo, q["categorias_cubiertas"], q["categorias_pendientes"]]
+        L.append("| " + " | ".join(str(x) for x in fila) + " |")
+    return L + [""]
 
 
 def traza_markdown(res: dict[str, Any]) -> str:
@@ -394,51 +395,12 @@ def traza_markdown(res: dict[str, Any]) -> str:
         if len(pasos) > len(mostrar):
             L.append(f"\n(se muestran 30 de {len(pasos)} pasos; el resto está en el JSON)")
         L.append("")
-    p2 = res.get("parte2")
-    if p2:
-        e = p2["entrada"]
-        L += [f"## Parte 2 — Cobertura de auditoría ({e['variante']})", "",
-              f"- Entrada: {e['interacciones']} interacciones, {e['categorias']} categorías (d = {e['d']}).",
-              f"- Tiempo: **{p2['tiempo_s']:.6f} s** (mediana de {p2['repeticiones']} repeticiones). {p2['complejidad']}."]
-        if not p2["factible"]:
-            L += ["", "**" + p2["resultado"]["mensaje"] + "**", ""]
-        else:
-            r = p2["resultado"]
-            L += [f"- **Interacciones auditadas: {_lista_n(res, 'interacciones', r['interacciones_auditadas'])}** "
-                  f"(orden de elección: {[_nom(res, 'interacciones', j) for j in r['orden_de_eleccion']]}) · "
-                  f"cantidad {r['cantidad']} · costo total {r['costo_total']}.",
-                  f"- Cobertura: {r['categorias_cubiertas']}/{r['categorias_totales']} categorías "
-                  f"({'completa' if r['cobertura_completa'] else 'INCOMPLETA'}).",
-                  f"- Cota: {p2['cota']} · H_d = {p2['H_d']:.3f} · H_r = {p2['H_r']:.3f}."]
-            u = r.get("una_variacion_por_etapa")
-            if u:
-                if not u["etapas_repetidas"]:
-                    regla = "cumplida."
-                else:
-                    regla = (f"el voraz repitió las etapas {_lista_n(res, 'etapas', u['etapas_repetidas'])}; "
-                             f"se repara a {_lista_n(res, 'interacciones', u['interacciones_reparadas'])} "
-                             f"(costo {u['costo_reparado']})" + ("." if u["cumple"] else ", pero NO es reparable."))
-                L.append("- Regla «a lo sumo una variación por etapa»: " + regla)
-            v = p2["verificacion"]
-            if "optimo" in v:
-                L.append(f"- Verificación con {v['metodo']}: óptimo = {v['optimo']} "
-                         f"({_lista_n(res, 'interacciones', v['optimo_interacciones'])}); "
-                         f"razón voraz/óptimo = {v['razon_voraz_sobre_optimo']:.3f}; "
-                         f"{'cumple' if v['cumple_cota_Hd'] else 'NO cumple'} la cota H_d.")
-            else:
-                L.append(f"- Verificación omitida ({v['omitida']}).")
-            pond = "razon_a_sobre_nuevas" in p2["traza"]["pasos"][0] if p2["traza"]["pasos"] else False
-            L += ["", "### Elecciones del voraz", "",
-                  "| paso | interacción | categorías nuevas | #nuevas | costo a | " + ("a/nuevas | " if pond else "") +
-                  "costo acumulado | cubiertas | pendientes |",
-                  "|---|---|---|---|---|" + ("---|" if pond else "") + "---|---|---|"]
-            for q in p2["traza"]["pasos"]:
-                fila = (f"| {q['paso']} | {_nom(res, 'interacciones', q['interaccion'])} | "
-                        f"{_lista_n(res, 'categorias', q['categorias_nuevas'])} | {q['n_nuevas']} | "
-                        f"{q['costo_a']} | " + (f"{q['razon_a_sobre_nuevas']:.3f} | " if pond else "") +
-                        f"{q['costo_acumulado']} | {q['categorias_cubiertas']} | {q['categorias_pendientes']} |")
-                L.append(fila)
-            L.append("")
+    if "parte2" in res:
+        L += _traza_cobertura(res, res["parte2"], "Parte 2 — Cobertura mínima de auditoría (menor cantidad)",
+                              "interacciones", ponderado=False)
+    if "variante_a1" in res:
+        L += _traza_cobertura(res, res["variante_a1"], "Variante A1 — cobertura ponderada por costo de auditoría",
+                              "variaciones", ponderado=True)
     vc = res.get("variante_c")
     if vc:
         e, r, v = vc["entrada"], vc["resultado"], vc["verificacion"]
@@ -469,7 +431,7 @@ def traza_markdown(res: dict[str, Any]) -> str:
             if "duracion_final" not in s:
                 L.append(f"- {titulo}: {s.get('mensaje') or s.get('omitida', 'sin resultado')}.")
                 continue
-            L += [f"- **{titulo}**: auditoría {_lista_n(res, 'interacciones', s['interacciones_auditadas'])} "
+            L += [f"- **{titulo}**: auditoría {_lista_n(res, 'variaciones', s['interacciones_auditadas'])} "
                   f"(costo {s['costo_auditoria']}), quedan {s['presupuesto_para_acelerar']} para acelerar "
                   f"{_lista_n(res, 'etapas', s['etapas_aceleradas'])}; costo total {s['costo_total']}; "
                   f"duración final **{s['duracion_final']}** (reducción {s['reduccion']})."]
@@ -484,8 +446,9 @@ def traza_markdown(res: dict[str, Any]) -> str:
 
 COLUMNAS_RESUMEN = [
     "caso", "n_etapas", "B", "duracion_inicial", "duracion_final", "reduccion", "costo_usado",
-    "etapas_aceleradas", "tiempo_parte1_s", "verif_parte1", "interacciones", "categorias", "variante",
-    "tamano_cobertura", "costo_cobertura", "optimo", "razon_voraz_optimo", "tiempo_parte2_s",
+    "etapas_aceleradas", "tiempo_parte1_s", "verif_parte1", "interacciones", "categorias",
+    "tamano_cobertura", "optimo", "razon_voraz_optimo", "tiempo_parte2_s",
+    "a1_interacciones", "a1_costo_voraz", "a1_optimo", "a1_razon", "tiempo_a1_s",
     "B_conjunto", "duracion_b_exacta", "duracion_b_voraz", "duracion_variante_c",
 ]
 
@@ -508,14 +471,22 @@ def fila_resumen(res: dict[str, Any]) -> dict[str, Any]:
     if "parte2" in res:
         p = res["parte2"]
         f.update(interacciones=p["entrada"]["interacciones"], categorias=p["entrada"]["categorias"],
-                 variante=p["entrada"]["variante"], tiempo_parte2_s=f"{p['tiempo_s']:.9f}")
+                 tiempo_parte2_s=f"{p['tiempo_s']:.9f}")
         if p["factible"]:
-            r, v = p["resultado"], p["verificacion"]
-            f.update(tamano_cobertura=r["cantidad"], costo_cobertura=r["costo_total"],
-                     optimo=v.get("optimo", ""),
+            v = p["verificacion"]
+            f.update(tamano_cobertura=p["resultado"]["cantidad"], optimo=v.get("optimo", ""),
                      razon_voraz_optimo=f"{v['razon_voraz_sobre_optimo']:.4f}" if "optimo" in v else "")
         else:
             f["tamano_cobertura"] = "sin solución"
+    if "variante_a1" in res:
+        p = res["variante_a1"]
+        f.update(a1_interacciones=p["entrada"]["interacciones"], tiempo_a1_s=f"{p['tiempo_s']:.9f}")
+        if p["factible"]:
+            v = p["verificacion"]
+            f.update(a1_costo_voraz=p["resultado"]["costo_total"], a1_optimo=v.get("optimo", ""),
+                     a1_razon=f"{v['razon_voraz_sobre_optimo']:.4f}" if "optimo" in v else "")
+        else:
+            f["a1_costo_voraz"] = "sin solución"
     if "variante_b" in res:
         vb = res["variante_b"]
         f.update(B_conjunto=vb["presupuesto_conjunto"], duracion_b_exacta=vb.get("exacta", {}).get("duracion_final", ""),
@@ -527,7 +498,7 @@ def filas_tiempos(res: dict[str, Any]) -> list[dict[str, Any]]:
     """Una fila por repetición de cada algoritmo medido, en el formato ``COLUMNAS`` de ``medir.py``.
 
     ``barrido`` lleva el id del caso; ``valor_solucion`` es la duración (Mochila, DAG, Variante B) o el costo
-    de la cobertura.
+    de la cobertura (en la Parte 2, con a_j = 1, es la cantidad de interacciones).
     """
     filas: list[dict[str, Any]] = []
 
@@ -537,15 +508,16 @@ def filas_tiempos(res: dict[str, Any]) -> list[dict[str, Any]]:
                           "valor_parametro": valor_parametro, "repeticion": k, "tiempo_s": f"{t:.9f}",
                           "valor_solucion": valor, "extra": 0})
 
-    p1, p2, vc, vb = res.get("parte1", {}), res.get("parte2"), res.get("variante_c"), res.get("variante_b", {})
+    p1, vc, vb = res.get("parte1", {}), res.get("variante_c"), res.get("variante_b", {})
     n_etapas = p1.get("entrada", {}).get("n", 0)
     if "resultado" in p1:
         agregar("mochila_dp", n_etapas, "B", p1["entrada"]["B"], p1, p1["resultado"]["duracion_final"])
-    if p2:
-        e = p2["entrada"]
-        nombre = "cobertura_voraz_ponderada" if e["variante"].startswith("A1") else "cobertura_voraz"
-        agregar(nombre, e["interacciones"], "r", e["categorias"], p2,
-                p2["resultado"].get("costo_total", 0) if p2["factible"] else 0)
+    for clave, nombre in (("parte2", "cobertura_voraz"), ("variante_a1", "cobertura_voraz_ponderada")):
+        p = res.get(clave)
+        if p:
+            e = p["entrada"]
+            agregar(nombre, e["interacciones"], "r", e["categorias"], p,
+                    p["resultado"].get("costo_total", 0) if p["factible"] else 0)
     if vc:
         agregar("dag_heuristica", vc["entrada"]["n"], "m", vc["entrada"]["m"], vc, vc["resultado"]["duracion_final"])
     if "tiempos_s" in vb.get("exacta", {}):
@@ -596,5 +568,6 @@ if __name__ == "__main__":
     for r in out:
         t1 = f"{r['parte1']['tiempo_s']:.6f} s" if "tiempo_s" in r.get("parte1", {}) else "-"
         t2 = f"{r['parte2']['tiempo_s']:.6f} s" if "parte2" in r else "-"
-        print(f"{r['id']:<28} parte1: {t1:>12}   parte2: {t2:>12}")
+        ta = f"{r['variante_a1']['tiempo_s']:.6f} s" if "variante_a1" in r else "-"
+        print(f"{r['id']:<28} parte1: {t1:>12}   parte2: {t2:>12}   A1: {ta:>12}")
     print(f"\nSalida en {a.salida}")
