@@ -1,24 +1,24 @@
 serie,algoritmo,barrido,modelo,tamanos,c_ajustada_s,R2,err_rel_medio,razon_min,razon_max,pendiente_medida,pendiente_modelo,exponente_asintotico,factor_medido_+1,factor_modelo_+1
-"Mochila DP, B fijo",mochila_dp,n,n·B,6,0.0,0.999953,0.024819,0.942879,1.002561,1.018727,1.0,1.0,,
-"Mochila DP, n fijo",mochila_dp,B,n·B,6,0.0,0.999831,0.053618,0.86741,1.002984,1.040735,0.998966,1.0,,
-Mochila fuerza bruta,mochila_fuerza_bruta,n,n·2^n,6,0.0,0.999953,0.05058,0.974219,1.123177,,,,2.138644,2.167156
-"Set Cover voraz, r fijo",cobertura_voraz,n,n·r²,6,0.0,0.998644,0.066443,0.917764,1.170171,0.954692,1.0,1.0,,
-"Set Cover voraz, r fijo",cobertura_voraz,n,rondas·Σ|S_j|,6,0.0,0.99862,0.050879,0.911261,1.014386,0.954692,0.941101,,,
-"Set Cover voraz, n fijo",cobertura_voraz,r,n·r²,6,0.0,0.935498,0.608532,0.95356,12.419106,1.253624,2.0,2.0,,
-"Set Cover voraz, n fijo",cobertura_voraz,r,rondas·Σ|S_j|,6,0.0,0.999597,0.087667,0.995309,1.222767,1.253624,1.318381,,,
-"Set Cover voraz ponderado (A1), r fijo",cobertura_voraz_ponderada,n,n·r²,6,0.0,0.989552,0.096276,0.959829,1.230513,0.966552,1.0,1.0,,
-"Set Cover voraz ponderado (A1), r fijo",cobertura_voraz_ponderada,n,rondas·Σ|S_j|,6,0.0,0.99921,0.042162,0.932562,1.00971,0.966552,0.944585,,,
-"Set Cover voraz ponderado (A1), n fijo",cobertura_voraz_ponderada,r,n·r²,6,0.0,0.909512,0.631779,0.945795,20.514461,1.149107,2.0,2.0,,
-"Set Cover voraz ponderado (A1), n fijo",cobertura_voraz_ponderada,r,rondas·Σ|S_j|,6,0.0,0.998833,0.136641,0.988894,1.573664,1.149107,1.274208,,,
-Set Cover exacto (por tamaño creciente),cobertura_exacta,n,"Σ_{k≤k*} C(n,k)·k·r",6,0.0,0.996496,0.146141,0.985995,1.365721,,,,2.034954,2.091748
-Set Cover exacto ponderado (A1),cobertura_exacta_ponderada,n,2^n·n·r,5,0.0,0.999934,0.072542,0.970963,1.260239,,,,2.118488,2.179914
-"Ruta crítica, m fijo",ruta_critica,n,n+m,6,0.0,0.893775,0.253546,0.599358,1.147979,0.426233,0.292593,1.0,,
-"Ruta crítica, n fijo",ruta_critica,m,n+m,6,0.0,0.995421,0.098582,0.985861,1.239317,0.63472,0.707407,1.0,,
-"Heurística DAG, m fijo",dag_heuristica,n,n·(n+m),5,0.0,-1.125123,0.75138,0.593533,7.776468,0.382055,1.224011,2.0,,
-"Heurística DAG, m fijo",dag_heuristica,n,(pasos+2)·(n+m),5,0.0,0.928006,0.189221,0.754571,1.282048,0.382055,0.194716,,,
-"Heurística DAG, n fijo",dag_heuristica,m,n·(n+m),5,0.0,0.954533,0.558648,0.361843,1.073954,1.009347,0.818732,1.0,,
-"Heurística DAG, n fijo",dag_heuristica,m,(pasos+2)·(n+m),5,0.0,0.997103,0.153586,0.989257,1.515388,1.009347,1.167875,,,
-DAG exacto,dag_exacto,n,2^n·(n+m),5,0.0,0.999198,0.17501,0.994879,1.643025,,,,2.055152,2.179914
-"Combinado heurística, B fijo",combinado_heuristica,n,n·B (+ cobertura constante),5,0.0,0.999923,0.023587,0.982875,1.097691,1.053885,1.0,1.0,,
-"Combinado heurística, n fijo",combinado_heuristica,B,n·B (+ cobertura constante),5,0.0,0.999942,0.020649,0.984153,1.071494,1.063432,0.998704,1.0,,
-Combinado exacto,combinado_exacto,N,2^N·N·r (+ n·B constante),5,0.0,0.999918,0.052742,0.970385,1.168548,,,,2.086873,2.221428
+"Mochila DP, B fijo",mochila_dp,n,n·B,6,0.0,0.999877,0.057298,0.841427,1.003859,1.050642,1.0,1.0,,
+"Mochila DP, n fijo",mochila_dp,B,n·B,6,0.0,0.999661,0.057553,0.897851,1.004979,1.035757,0.998966,1.0,,
+Mochila fuerza bruta,mochila_fuerza_bruta,n,n·2^n,6,0.0,0.999998,0.043578,0.997214,1.166781,,,,2.135981,2.167156
+"Set Cover voraz, r fijo",cobertura_voraz,n,n·r²,6,0.0,0.999111,0.070101,0.967267,1.201447,0.94125,1.0,1.0,,
+"Set Cover voraz, r fijo",cobertura_voraz,n,rondas·Σ|S_j|,6,0.0,0.999366,0.023022,0.966462,1.012229,0.94125,0.941101,,,
+"Set Cover voraz, n fijo",cobertura_voraz,r,n·r²,6,0.0,0.9343,0.60925,0.952491,13.592416,1.236389,2.0,2.0,,
+"Set Cover voraz, n fijo",cobertura_voraz,r,rondas·Σ|S_j|,6,0.0,0.999601,0.095272,0.99382,1.337787,1.236389,1.318381,,,
+"Set Cover voraz ponderado (A1), r fijo",cobertura_voraz_ponderada,n,n·r²,6,0.0,0.990908,0.112138,0.962734,1.335331,0.945661,1.0,1.0,,
+"Set Cover voraz ponderado (A1), r fijo",cobertura_voraz_ponderada,n,rondas·Σ|S_j|,6,0.0,0.999127,0.026435,0.946913,1.013915,0.945661,0.944585,,,
+"Set Cover voraz ponderado (A1), n fijo",cobertura_voraz_ponderada,r,n·r²,6,0.0,0.913695,0.628189,0.947424,18.687277,1.171127,2.0,2.0,,
+"Set Cover voraz ponderado (A1), n fijo",cobertura_voraz_ponderada,r,rondas·Σ|S_j|,6,0.0,0.999272,0.118255,0.991576,1.434917,1.171127,1.274208,,,
+Set Cover exacto (por tamaño creciente),cobertura_exacta,n,"Σ_{k≤k*} C(n,k)·k·r",6,0.0,0.997371,0.14863,0.987856,1.414191,,,,2.026672,2.091748
+Set Cover exacto ponderado (A1),cobertura_exacta_ponderada,n,2^n·n·r,5,0.0,0.999994,0.049066,0.999753,1.214626,,,,2.135325,2.179914
+"Ruta crítica, m fijo",ruta_critica,n,n+m,6,0.0,0.843053,0.424225,0.506064,1.196377,0.545891,0.292593,1.0,,
+"Ruta crítica, n fijo",ruta_critica,m,n+m,6,0.0,0.970785,0.177709,0.948789,1.53619,0.579517,0.707407,1.0,,
+"Heurística DAG, m fijo",dag_heuristica,n,n·(n+m),5,0.0,-1.258848,0.760714,0.58623,8.766417,0.343515,1.224011,2.0,,
+"Heurística DAG, m fijo",dag_heuristica,n,(pasos+2)·(n+m),5,0.0,0.940092,0.156413,0.820249,1.250381,0.343515,0.194716,,,
+"Heurística DAG, n fijo",dag_heuristica,m,n·(n+m),5,0.0,0.946829,0.628775,0.348376,1.087208,1.03464,0.818732,1.0,,
+"Heurística DAG, n fijo",dag_heuristica,m,(pasos+2)·(n+m),5,0.0,0.998688,0.120482,0.98878,1.40047,1.03464,1.167875,,,
+DAG exacto,dag_exacto,n,2^n·(n+m),5,0.0,0.999055,0.172513,0.994395,1.533353,,,,2.064672,2.179914
+"Combinado heurística, B fijo",combinado_heuristica,n,n·B (+ cobertura constante),5,0.0,0.999821,0.035811,0.977898,1.154784,1.050125,1.0,1.0,,
+"Combinado heurística, n fijo",combinado_heuristica,B,n·B (+ cobertura constante),5,0.0,0.999875,0.02086,0.986437,1.080314,1.053369,0.998704,1.0,,
+Combinado exacto,combinado_exacto,N,2^N·N·r (+ n·B constante),5,0.0,0.999977,0.035408,0.873523,1.015216,,,,2.197747,2.195052

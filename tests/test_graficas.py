@@ -19,6 +19,15 @@ def test_ajuste_por_minimos_cuadrados_recupera_la_constante():
     assert abs(aj.factor_por_paso(np.arange(5.0), 2.0 ** np.arange(5.0)) - 2.0) < 1e-9
 
 
+def test_factor_exponencial_ignora_los_puntos_dominados_por_la_constante():
+    x = np.arange(6.0, 16.0, 2.0)
+    f = 2.0 ** x
+    t = 1e-6 * f + 3e-4
+    t[0] = 2.9e-4  # el menor queda por debajo de c0: su tiempo neto es negativo
+    medido, modelo = aj.factores_exponenciales(x, t, f, 3e-4)
+    assert abs(medido - 2.0) < 1e-9 and abs(modelo - 2.0) < 1e-9
+
+
 def test_graficas_modo_rapido(tmp_path):
     datos, figs = tmp_path / "datos", tmp_path / "figs"
     for m in (correr_mochila, correr_set_cover, correr_dag, correr_combinado, correr_razones):

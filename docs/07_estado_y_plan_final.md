@@ -42,13 +42,13 @@ Estados: ✅ listo · ⚠️ incompleto o con observación · ⬜ pendiente.
 | Parte 2 base sobre el caso docente (15 %, aproximado) | ✅ | Nada (O1 a O4 corregidas) | — |
 | Variante A1: voraz ponderado, T y cota H(d) | ✅ | Nada | — |
 | Variante B: solución exacta y con voraz | ✅ | Nada en el algoritmo | — |
-| Variante B: cuánto tiempo se pierde por el exceso (teórico y experimental) | ✅ | Falta solo incluirlo en el informe final | 4 |
+| Variante B: cuánto tiempo se pierde por el exceso (teórico y experimental) | ✅ | Nada | — |
 | Variante C: T(n, m), exacto, heurística, comparación y contraejemplo | ✅ | Nada | — |
 | Validación experimental (10 %) | ✅ | Opcional: medir `cobertura_exacta_mascaras`, que produce el óptimo del caso docente | 3 |
-| Informe técnico final | ⬜ | Unificar el informe de la primera entrega con `docs/02` a `docs/05` y las variantes | 4 |
-| Citas bibliográficas | ⬜ | Verificar Feige 1998, Dinur–Steurer 2014 y Lovász 1975 contra la fuente | 4 |
+| Informe técnico final | ✅ | Falta que el equipo lo revise (`entrega/Informe_Final.docx`) | — |
+| Citas bibliográficas | ⚠️ | Feige 1998, Dinur–Steurer 2014 y De et al. 1997 verificadas; Lovász 1975 solo con fuentes secundarias | 6 |
 | Sustentación de 15 a 20 min sin notas (45 %) | ⬜ | Diapositivas, reparto y ensayos | 5 |
-| Entrega final: versión congelada | ⬜ | Tests, resultados regenerados, `.docx` y push | 6 |
+| Entrega final: versión congelada | ⚠️ | Tests, resultados y `.docx` listos; falta la revisión y el push | 6 |
 
 ## 4. Paso a paso
 
@@ -77,7 +77,7 @@ Estados: ✅ listo · ⚠️ incompleto o con observación · ⬜ pendiente.
 
 Barrido en n y en r en `experimentos/correr_set_cover.py`, ajuste contra n·2^r y figura.
 
-### Paso 4 · Informe final
+### Paso 4 · Informe final (✅ hecho: `entrega/Informe_Final.md` y `.docx`)
 
 Orden: formalización, reducciones, exactos y T, aproximados y cotas, variantes A1, B y C, validación experimental, caso docente, limitaciones, referencias. Se escribe en `entrega/` y se genera el `.docx` con `entrega/md_a_docx.py`. Revisarlo en Word.
 
@@ -101,4 +101,4 @@ Ambos integrantes deben poder exponer todo sin notas:
 
 ## 5. Orden
 
-Sigue: Paso 4 → Paso 6 (el Paso 3 es opcional). El Paso 5 ya puede empezar y corre en paralelo.
+Sigue: Paso 6 (el Paso 3 es opcional). El Paso 5 ya puede empezar y corre en paralelo.

@@ -144,8 +144,7 @@ def figura_serie(serie: aj.Serie, df: pd.DataFrame, destino: Path) -> aj.Ajuste:
                 markerfacecolor="none" if mk else None, markersize=7, label=a.modelo.nombre)
     ax.set_yscale("log")
     if serie.exponencial:
-        t_neto = np.clip(base.t - base.c0, 1e-12, None)
-        fm, fth = aj.factor_por_paso(base.x, t_neto), aj.factor_por_paso(base.x, base.f)
+        fm, fth = aj.factores_exponenciales(base.x, base.t, base.f, base.c0)
         ax.set_title("C. Escala semilog (eje y logarítmico)", loc="left", fontsize=10.5)
         txt = f"factor de crecimiento por +1 en {serie.barrido}:\n  medido ×{fm:.2f}   modelo ×{fth:.2f}"
         _fmt_x(ax, base.x)

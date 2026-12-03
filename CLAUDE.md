@@ -50,7 +50,8 @@ Todos los valores son enteros no negativos. Instancias sintéticas con semilla f
 - Entregables en `entrega/`: `Informe_Primera_Entrega.md`, `Manual_Tecnico.md` y sus `.docx` (generados con `entrega/md_a_docx.py`, sin pandoc). Si se cambia un `.md`, regenerar el `.docx`.
 
 - Retroalimentación de la primera entrega: faltaba la Parte 2 base de mínima cardinalidad con traza propia y sobraba la restricción "una variación por etapa". Corregido (paso 1): en el caso docente la Parte 2 da 4 (óptimo 4) y la A1 costo 25 (óptimo 24). Estado y plan hacia la entrega final en `docs/07_estado_y_plan_final.md`.
-- Variante B, pérdida por usar el voraz (paso 2, hecho): `perdida_voraz` en `core/combinado.py` sobre la última fila de la DP; cotas P ≤ f(B−a\*) − f(max(0, B−⌊H_d·a\*⌋)) y, sin a\*, P ≤ f(B−⌈a_g/H_d⌉) − f(B−a_g) (docs/04 §3.1); experimento `razon_variante_b.csv` y `figuras/perdida_variante_b.png` (docs/05 §2.6). Falta llevarlo al informe final (paso 4).
+- Variante B, pérdida por usar el voraz (paso 2, hecho): `perdida_voraz` en `core/combinado.py` sobre la última fila de la DP; cotas P ≤ f(B−a\*) − f(max(0, B−⌊H_d·a\*⌋)) y, sin a\*, P ≤ f(B−⌈a_g/H_d⌉) − f(B−a_g) (docs/04 §3.1); experimento `razon_variante_b.csv` y `figuras/perdida_variante_b.png` (docs/05 §2.6).
+- Informe final (paso 4, hecho): `entrega/Informe_Final.md` + `.docx`; `md_a_docx.py` sin argumentos genera ese y el manual (el informe de la primera entrega queda como se entregó). En series exponenciales con término constante el factor se calcula solo donde el tiempo neto es ≥ 20 % del medido (`factores_exponenciales` en `visualizacion/ajuste.py`). Si se vuelven a medir tiempos, actualizar las cifras de `docs/05` y del informe final.
 
 ## Preguntas abiertas para el docente (de la Etapa 0)
 
