@@ -112,8 +112,6 @@ def test_salida_con_ids_originales(tmp_path):
 
 @pytest.mark.parametrize("mutar, texto", [
     (lambda d: d["etapas"][0].update(id="E02"), "etapa repetida"),
-    (lambda d: d["parametros"].update(numero_etapas=19), "numero_etapas"),
-    (lambda d: d["parametros"].update(numero_categorias_riesgo=11), "numero_categorias_riesgo"),
     (lambda d: d["etapas"][0].update(reduccion_tiempo_si_acelera=99), "no puede superar"),
     (lambda d: d["etapas"][0].update(costo_aceleracion=0), "costo_aceleracion"),
     (lambda d: d["etapas"][0]["variaciones_auditoria"][0].update(riesgos_cubiertos=["R99"]), "riesgo inexistente"),
@@ -208,3 +206,30 @@ def test_sin_variante_b_si_no_hay_presupuesto_conjunto(datos):
     del d["parametros"]["presupuesto_conjunto_aceleracion_y_auditoria"]
     res = resolver_caso(parsear_caso(d, "x"), repeticiones=2)
     assert "variante_b" not in res and "parte1" in res and "parte2" in res and "variante_a1" in res
+
+
+def test_conteos_de_parametros_inconsistentes_solo_avisan(datos):
+    d = copy.deepcopy(datos)
+    d["parametros"].update(numero_etapas=25, numero_categorias_riesgo=99)
+    with pytest.warns(UserWarning) as avisos:
+        caso = parsear_caso(d, "x")
+    assert len(avisos) == 2
+    assert caso.mochila.n == 20 and caso.cobertura.r == 12  # mandan los datos reales
+
+
+def test_enteros_como_float_y_archivo_con_bom(datos, tmp_path):
+    d = copy.deepcopy(datos)
+    d["etapas"][0]["duracion_normal"] = float(d["etapas"][0]["duracion_normal"])
+    assert parsear_caso(d, "x").mochila.t[0] == datos["etapas"][0]["duracion_normal"]
+    ruta = tmp_path / "con_bom.json"
+    ruta.write_bytes("﻿".encode("utf-8") + json.dumps(datos).encode("utf-8"))  # BOM de Windows
+    assert cargar_caso(ruta).mochila.n == 20
+
+
+def test_una_carpeta_con_un_caso_invalido_corre_los_demas(datos, tmp_path):
+    casos = tmp_path / "casos"
+    casos.mkdir()
+    (casos / "bueno.json").write_text(json.dumps(datos), encoding="utf-8")
+    (casos / "roto.json").write_text("{no es json", encoding="utf-8")
+    res = main(casos, tmp_path / "salida", repeticiones=1)
+    assert [r["id"] for r in res] == ["bueno"]

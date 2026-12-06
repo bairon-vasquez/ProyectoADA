@@ -22,7 +22,9 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import shutil
 import statistics
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -538,8 +540,16 @@ def escribir_tabla_dp(ruta: Path, tabla: list[list[int]]) -> None:
 def main(casos: Path = CASOS, salida: Path = SALIDA, repeticiones: int = 7) -> list[dict[str, Any]]:
     salida.mkdir(parents=True, exist_ok=True)
     resultados = []
-    for archivo in listar_casos(casos):
-        caso = cargar_caso(archivo)
+    archivos = listar_casos(casos)
+    for archivo in archivos:
+        try:
+            caso = cargar_caso(archivo)
+        except CasoInvalido as e:
+            if len(archivos) == 1:
+                raise
+            # Con varios archivos, uno inválido no debe impedir correr los demás: se avisa y se sigue.
+            print(f"AVISO: se omite {archivo.name}: {e}", file=sys.stderr)
+            continue
         res = resolver_caso(caso, repeticiones)
         (salida / f"{caso.id}.json").write_text(json.dumps(res, indent=2, ensure_ascii=False), encoding="utf-8")
         (salida / f"{caso.id}_traza.md").write_text(traza_markdown(res), encoding="utf-8")
@@ -548,6 +558,8 @@ def main(casos: Path = CASOS, salida: Path = SALIDA, repeticiones: int = 7) -> l
         if tabla is not None:
             escribir_tabla_dp(salida / f"{caso.id}_dp.csv", tabla)
         resultados.append(res)
+    if not resultados:
+        raise CasoInvalido("ningún archivo de la carpeta es un caso válido")
     with open(salida / "resumen_casos.csv", "w", newline="", encoding="utf-8") as fh:
         w = csv.DictWriter(fh, fieldnames=COLUMNAS_RESUMEN)
         w.writeheader()
@@ -560,6 +572,7 @@ if __name__ == "__main__":
     ap.add_argument("casos", nargs="?", default=str(CASOS), help="archivo .json o carpeta (por defecto casos/)")
     ap.add_argument("--salida", default=str(SALIDA), help="carpeta de salida")
     ap.add_argument("--repeticiones", type=int, default=7, help="repeticiones por medición (mediana)")
+    ap.add_argument("--zip", action="store_true", help="empaqueta la carpeta de salida en <salida>.zip para enviarla")
     a = ap.parse_args()
     try:
         out = main(Path(a.casos), Path(a.salida), a.repeticiones)
@@ -571,3 +584,5 @@ if __name__ == "__main__":
         ta = f"{r['variante_a1']['tiempo_s']:.6f} s" if "variante_a1" in r else "-"
         print(f"{r['id']:<28} parte1: {t1:>12}   parte2: {t2:>12}   A1: {ta:>12}")
     print(f"\nSalida en {a.salida}")
+    if a.zip:
+        print(f"Paquete listo: {shutil.make_archive(str(Path(a.salida)), 'zip', a.salida)}")

@@ -53,6 +53,8 @@ Todos los valores son enteros no negativos. Instancias sintéticas con semilla f
 - Variante B, pérdida por usar el voraz (paso 2, hecho): `perdida_voraz` en `core/combinado.py` sobre la última fila de la DP; cotas P ≤ f(B−a\*) − f(max(0, B−⌊H_d·a\*⌋)) y, sin a\*, P ≤ f(B−⌈a_g/H_d⌉) − f(B−a_g) (docs/04 §3.1); experimento `razon_variante_b.csv` y `figuras/perdida_variante_b.png` (docs/05 §2.6).
 - Informe final (paso 4, hecho): `entrega/Informe_Final.md` + `.docx`; `md_a_docx.py` sin argumentos genera ese y el manual (el informe de la primera entrega queda como se entregó). En series exponenciales con término constante el factor se calcula solo donde el tiempo neto es ≥ 20 % del medido (`factores_exponenciales` en `visualizacion/ajuste.py`). Si se vuelven a medir tiempos, actualizar las cifras de `docs/05` y del informe final.
 
+- Robustez ante los datos de la sustentación (preparación final): el lector tolera enteros como 18.0, archivos con BOM y conteos de `parametros` inconsistentes (aviso, mandan los datos reales); en una carpeta, un caso inválido se omite con AVISO y se corren los demás; `correr_casos --zip` empaqueta la salida para enviarla. Siguen siendo errores (con mensaje claro): costo_aceleracion o importancia = 0, d > t, ciclos, aristas repetidas, riesgos inexistentes. Guía de estudio en `entrega/Guia_de_Estudio.md`.
+
 ## Preguntas abiertas para el docente (de la Etapa 0)
 
 - Variante ponderada: ¿A1 (costos por interacción) o A2 (pesos por categoría con límite de auditorías)? Se implementa A1.

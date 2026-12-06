@@ -39,12 +39,14 @@ Se convierte a las mismas instancias del núcleo así:
 - Variante B: si viene ``presupuesto_conjunto_aceleracion_y_auditoria`` (cobertura ponderada obligatoria + Mochila
   con el resto).
 
-Cualquier incumplimiento lanza ``CasoInvalido`` con un mensaje que dice qué campo falla.
+Cualquier incumplimiento lanza ``CasoInvalido`` con un mensaje que dice qué campo falla. Tolerancias: enteros
+escritos como 18.0, marca BOM en el archivo, y conteos de ``parametros`` que no coinciden con los datos (aviso).
 """
 
 from __future__ import annotations
 
 import json
+import warnings
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -78,6 +80,8 @@ class Caso:
 
 
 def _entero(valor, campo: str, minimo: int = 0) -> int:
+    if isinstance(valor, float) and valor.is_integer():  # 18.0 llega de algunas exportaciones: es el entero 18
+        valor = int(valor)
     if isinstance(valor, bool) or not isinstance(valor, int):
         raise CasoInvalido(f"{campo}: se esperaba un entero, llegó {valor!r}")
     if valor < minimo:
@@ -217,7 +221,9 @@ def _formato_docente(datos: dict, id_caso: str) -> Caso:
     if not isinstance(etapas, list) or not etapas:
         raise CasoInvalido(f"{id_caso}: 'etapas' debe ser una lista no vacía")
     if "numero_etapas" in par and _entero(par["numero_etapas"], "parametros.numero_etapas", 1) != len(etapas):
-        raise CasoInvalido(f"{id_caso}: parametros.numero_etapas = {par['numero_etapas']} pero hay {len(etapas)} etapas")
+        # Son metadatos redundantes: mandan los datos reales, así que solo se avisa y se sigue.
+        warnings.warn(f"{id_caso}: parametros.numero_etapas = {par['numero_etapas']} pero hay {len(etapas)} etapas; "
+                      f"se usan las {len(etapas)} del archivo", stacklevel=2)
 
     # categorías de riesgo: id -> índice 0-based, importancia w_k
     categorias = datos.get("categorias_riesgo", [])
@@ -234,8 +240,8 @@ def _formato_docente(datos: dict, id_caso: str) -> Caso:
         idx_cat[cid] = k - 1
         pesos.append(_entero(cat["importancia"], f"categorias_riesgo[{k}].importancia", 1))
     if "numero_categorias_riesgo" in par and _entero(par["numero_categorias_riesgo"], "parametros.numero_categorias_riesgo", 0) != len(categorias):
-        raise CasoInvalido(f"{id_caso}: parametros.numero_categorias_riesgo = {par['numero_categorias_riesgo']} "
-                           f"pero hay {len(categorias)} categorías")
+        warnings.warn(f"{id_caso}: parametros.numero_categorias_riesgo = {par['numero_categorias_riesgo']} "
+                      f"pero hay {len(categorias)} categorías; se usan las {len(categorias)} del archivo", stacklevel=2)
 
     ids, t, c, dd = [], [], [], []
     completas, nombres_base = [], []  # Parte 2: una interacción por etapa auditable
@@ -308,7 +314,7 @@ def parsear_caso(datos: dict, nombre_por_defecto: str = "caso") -> Caso:
 def cargar_caso(ruta: Path) -> Caso:
     """Lee un archivo JSON de caso. El id por defecto es el nombre del archivo."""
     try:
-        datos = json.loads(Path(ruta).read_text(encoding="utf-8"))
+        datos = json.loads(Path(ruta).read_text(encoding="utf-8-sig"))  # utf-8-sig tolera la marca BOM de Windows
     except json.JSONDecodeError as e:
         raise CasoInvalido(f"{Path(ruta).name}: JSON mal formado ({e})") from e
     return parsear_caso(datos, nombre_por_defecto=Path(ruta).stem)

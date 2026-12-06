@@ -48,7 +48,7 @@ Estados: ✅ listo · ⚠️ incompleto o con observación · ⬜ pendiente.
 | Informe técnico final | ✅ | Falta que el equipo lo revise (`entrega/Informe_Final.docx`) | — |
 | Citas bibliográficas | ⚠️ | Feige 1998, Dinur–Steurer 2014 y De et al. 1997 verificadas; Lovász 1975 solo con fuentes secundarias | 6 |
 | Sustentación de 15 a 20 min sin notas (45 %) | ⬜ | Diapositivas, reparto y ensayos | 5 |
-| Entrega final: versión congelada | ⚠️ | Tests, resultados y `.docx` listos; falta la revisión y el push | 6 |
+| Entrega final: versión congelada | ⚠️ | Tests, resultados y `.docx` listos y subidos; falta solo la revisión del equipo | 6 |
 
 ## 4. Paso a paso
 
