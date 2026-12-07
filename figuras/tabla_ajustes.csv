@@ -12,6 +12,8 @@ Mochila fuerza bruta,mochila_fuerza_bruta,n,n·2^n,6,0.0,0.999998,0.043578,0.997
 "Set Cover voraz ponderado (A1), n fijo",cobertura_voraz_ponderada,r,rondas·Σ|S_j|,6,0.0,0.999272,0.118255,0.991576,1.434917,1.171127,1.274208,,,
 Set Cover exacto (por tamaño creciente),cobertura_exacta,n,"Σ_{k≤k*} C(n,k)·k·r",6,0.0,0.997371,0.14863,0.987856,1.414191,,,,2.026672,2.091748
 Set Cover exacto ponderado (A1),cobertura_exacta_ponderada,n,2^n·n·r,5,0.0,0.999994,0.049066,0.999753,1.214626,,,,2.135325,2.179914
+"Set Cover exacto por máscaras, r fijo",cobertura_exacta_mascaras,n,n·2^r,6,0.0,0.981557,0.57764,0.352765,1.188399,1.328251,1.0,1.0,,
+"Set Cover exacto por máscaras, n fijo",cobertura_exacta_mascaras,r,n·2^r,6,0.0,0.998941,0.079795,0.993473,1.219047,,,,1.919982,2.0
 "Ruta crítica, m fijo",ruta_critica,n,n+m,6,0.0,0.843053,0.424225,0.506064,1.196377,0.545891,0.292593,1.0,,
 "Ruta crítica, n fijo",ruta_critica,m,n+m,6,0.0,0.970785,0.177709,0.948789,1.53619,0.579517,0.707407,1.0,,
 "Heurística DAG, m fijo",dag_heuristica,n,n·(n+m),5,0.0,-1.258848,0.760714,0.58623,8.766417,0.343515,1.224011,2.0,,

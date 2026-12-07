@@ -23,11 +23,22 @@ pytest
 Cada caso es un JSON (formato y salidas en [entrega/Manual_Tecnico.md](entrega/Manual_Tecnico.md)); por caso se obtienen resultado, tiempo y traza:
 
 ```bash
-python -m experimentos.correr_casos                              # todos los casos de casos/
-python -m experimentos.correr_casos casos/caso_01_etapa0.json    # uno solo
-python -m experimentos.correr_casos casos/entrada_G3_mochila_20_nodos.json   # caso del docente
-python -m experimentos.generar_casos                             # regenera los casos de ejemplo
+python -m experimentos.correr_casos          # los 8 casos de casos/ (resultado, tiempo y traza de cada uno)
+python -m experimentos.generar_casos         # regenera los casos propios (semilla fija; los bytes salen idénticos)
 ```
+
+**Un comando por caso de control** (salida en `experimentos/resultados/casos/<id>_*`):
+
+| Caso | Comando | Qué ejercita |
+|---|---|---|
+| `caso_01_etapa0` | `python -m experimentos.correr_casos casos/caso_01_etapa0.json` | Ejemplo de la Etapa 0: Parte 1 (23 → 18) y Parte 2 (óptimo 2) |
+| `caso_02_trampa_voraz` | `python -m experimentos.correr_casos casos/caso_02_trampa_voraz.json` | El voraz usa 3 y el óptimo 2 (razón 1,5) |
+| `caso_03_mediano` | `python -m experimentos.correr_casos casos/caso_03_mediano.json` | Tamaño mediano, semilla 303, verificado contra fuerza bruta |
+| `caso_04_costos_A1` | `python -m experimentos.correr_casos casos/caso_04_costos_A1.json` | Variante A1 (auditoría con costos), semilla 404 |
+| `caso_05_grande` | `python -m experimentos.correr_casos casos/caso_05_grande.json` | n = 300, B = 1500: tiempos, sin verificación exacta, semilla 505 |
+| `caso_06_variante_c_dag` | `python -m experimentos.correr_casos casos/caso_06_variante_c_dag.json` | **Variante C**: flujo en ramas (12 etapas), heurística 56 frente a exacto 50, semilla 606 |
+| `caso_07_variante_b_conjunto` | `python -m experimentos.correr_casos casos/caso_07_variante_b_conjunto.json` | **Variante B**: presupuesto conjunto, exacta 161 frente a voraz 162, semilla 707 |
+| `entrada_G3_mochila_20_nodos` | `python -m experimentos.correr_casos casos/entrada_G3_mochila_20_nodos.json` | Caso del docente: Parte 1 (501 → 446), Parte 2 (4), A1 (25 frente a 24), Variante B (443 y 444) y Variante C |
 
 **Con datos nuevos (por ejemplo, los de la profesora).** Copiar los `.json` a una carpeta y correr; la salida va a una carpeta propia y `--zip` la empaqueta lista para enviar (logs, trazas, CSV y resumen):
 

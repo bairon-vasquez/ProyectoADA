@@ -356,7 +356,7 @@ classDiagram
     }
     class tests {
         <<pytest>>
-        427 tests
+        429 tests
     }
 
     experimentos --> core : mide

@@ -1,2 +1,9 @@
 caso,n_etapas,B,duracion_inicial,duracion_final,reduccion,costo_usado,etapas_aceleradas,tiempo_parte1_s,verif_parte1,interacciones,categorias,tamano_cobertura,optimo,razon_voraz_optimo,tiempo_parte2_s,a1_interacciones,a1_costo_voraz,a1_optimo,a1_razon,tiempo_a1_s,B_conjunto,duracion_b_exacta,duracion_b_voraz,duracion_variante_c
-entrada_G3_mochila_20_nodos,20,72,501,446,55,72,E02 E03 E04 E06 E08 E12,0.000090400,ok,20,12,4,4,1.0000,0.000013300,35,25,24,1.0417,0.000023700,100,443,444,446
+caso_01_etapa0,4,6,23,18,5,6,2 3,0.000004800,ok,5,5,2,2,1.0000,0.000003500,,,,,,,,,
+caso_02_trampa_voraz,8,20,59,36,23,18,1 2 3 5,0.000013200,ok,3,6,3,2,1.5000,0.000003300,,,,,,,,,
+caso_03_mediano,14,30,92,62,30,28,3 6 7 8 10 11 14,0.000029000,ok,14,12,5,5,1.0000,0.000009300,,,,,,,,,
+caso_04_costos_A1,16,60,108,67,41,59,2 4 5 6 7 8 9 10 11 12 13 14 16,0.000097900,ok,12,10,3,3,1.0000,0.000007300,12,10,9,1.1111,0.000009100,,,,
+caso_05_grande,300,1500,3170,1590,1580,1421,259 etapas (ver JSON),0.039007000,omitida,200,80,11,,,0.000750400,,,,,,,,,
+caso_06_variante_c_dag,,,,,,,,,,12,8,3,3,1.0000,0.000005300,24,16,12,1.3333,0.000016100,,,,56
+caso_07_variante_b_conjunto,14,31,279,196,83,30,E01 E03 E04 E05 E13,0.000032300,ok,14,10,5,4,1.2500,0.000014400,28,21,17,1.2353,0.000045900,76,161,162,199
+entrada_G3_mochila_20_nodos,20,72,501,446,55,72,E02 E03 E04 E06 E08 E12,0.000092100,ok,20,12,4,4,1.0000,0.000012400,35,25,24,1.0417,0.000031300,100,443,444,446

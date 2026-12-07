@@ -7,7 +7,7 @@ Tamaño mediano generado con semilla 303 (verificable contra la fuerza bruta).
 - Entrada: n = 14 etapas, presupuesto B = 30.
 - **Etapas aceleradas: {3, 6, 7, 8, 10, 11, 14}** · costo 28 / 30
 - Duración: 92 → **62** (reducción 30).
-- Tiempo: **0.000033 s** (mediana de 7 repeticiones; mín 0.000032, máx 0.000038). T(n, B) = O(n·B), pseudo-polinomial; 465 celdas.
+- Tiempo: **0.000029 s** (mediana de 7 repeticiones; mín 0.000029, máx 0.000036). T(n, B) = O(n·B), pseudo-polinomial; 465 celdas.
 
 - Verificación con fuerza bruta (2^n): reducción óptima 30 ✔ coincide
 
@@ -58,7 +58,7 @@ Se compara no acelerar la etapa i (DP[i−1][b]) con acelerarla (DP[i−1][b−c
 ## Parte 2 — Cobertura mínima de auditoría (menor cantidad)
 
 - Entrada: n = 14 interacciones, r = 12 categorías (d = 6).
-- Tiempo: **0.000008 s** (mediana de 7 repeticiones). factibilidad O(n·r); T(n, r) = O(n·r·min(n, r)).
+- Tiempo: **0.000009 s** (mediana de 7 repeticiones). factibilidad O(n·r); T(n, r) = O(n·r·min(n, r)).
 - **Interacciones auditadas: {1, 6, 7, 9, 11}** (orden de elección: 6, 7, 1, 9, 11) · cantidad 5.
 - Cobertura: 12/12 categorías (completa).
 - Cota: G ≤ H_d · óptimo (Johnson 1974; Chvátal 1979) · H_d = 2.450 · H_r = 3.103.

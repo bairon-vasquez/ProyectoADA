@@ -7,7 +7,7 @@ Variante A1: la auditoría tiene costo a_j por interacción (minimizar el costo 
 - Entrada: n = 16 etapas, presupuesto B = 60.
 - **Etapas aceleradas: {2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16}** · costo 59 / 60
 - Duración: 108 → **67** (reducción 41).
-- Tiempo: **0.000064 s** (mediana de 7 repeticiones; mín 0.000062, máx 0.000068). T(n, B) = O(n·B), pseudo-polinomial; 1037 celdas.
+- Tiempo: **0.000098 s** (mediana de 7 repeticiones; mín 0.000096, máx 0.000205). T(n, B) = O(n·B), pseudo-polinomial; 1037 celdas.
 
 - Verificación con fuerza bruta (2^n): reducción óptima 41 ✔ coincide
 

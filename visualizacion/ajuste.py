@@ -94,6 +94,11 @@ def _exacto_sc(r: Fila) -> float:
     return sum(math.comb(n, k) * max(k, 1) * rr for k in range(kstar + 1))
 
 
+def _exacto_mascaras(r: Fila) -> float:
+    """n·2^r: por cada interacción se recorren las 2^r máscaras de categorías (valor_parametro = r)."""
+    return r["n"] * 2 ** r["valor_parametro"]
+
+
 _CFG_B = correr_combinado.COMPLETO  # N, r fijos de la heurística de B
 
 
@@ -136,6 +141,10 @@ def _series() -> list[Serie]:
     S.append(Serie("set_cover", "cobertura_exacta_ponderada", "n", "Set Cover exacto ponderado (A1)",
                    (Modelo("2^n·n·r", "2^n·n·r", lambda r: 2 ** r["n"] * r["n"] * r["valor_parametro"]),),
                    exponencial=True, factor_esperado=2.0))
+    S.append(Serie("set_cover", "cobertura_exacta_mascaras", "n", "Set Cover exacto por máscaras, r fijo",
+                   (Modelo("n·2^r", "n·2^r", _exacto_mascaras, 1.0),)))
+    S.append(Serie("set_cover", "cobertura_exacta_mascaras", "r", "Set Cover exacto por máscaras, n fijo",
+                   (Modelo("n·2^r", "n·2^r", _exacto_mascaras),), exponencial=True, factor_esperado=2.0))
     # DAG
     S.append(Serie("dag", "ruta_critica", "n", "Ruta crítica, m fijo",
                    (Modelo("n+m", "n+m", _suma_n_m, 1.0),)))

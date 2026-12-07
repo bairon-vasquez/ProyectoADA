@@ -278,7 +278,7 @@ Y la sustentación vale el 45 %.
 - `experimentos/`: es el **único lugar donde se miden tiempos**. Escribe CSV en `experimentos/resultados/`. Aquí también vive la lectura de los casos JSON y el ejecutor de casos.
 - `visualizacion/`: solo lee los CSV; nunca mide. Genera las figuras y la app Streamlit.
 
-`docs/` tiene el análisis formal y `entrega/` los informes. `tests/` usa pytest (427 pruebas).
+`docs/` tiene el análisis formal y `entrega/` los informes. `tests/` usa pytest (429 pruebas).
 
 ## 5. Parte 1 — La Mochila 0/1 (aceleración de una cadena)
 
@@ -746,7 +746,7 @@ Los CSV `razon_*.csv` **no miden tiempo** sino calidad: heurística dividida por
 ### 10.7 Limitaciones que debes conocer (para no ser sorprendido)
 
 - Entre dos corridas completas cambian las **constantes** (p. ej. el costo por nodo de la ruta crítica varió cerca de un 25 %), pero las pendientes y los factores se mantienen.
-- El exacto por máscaras (`cobertura_exacta_mascaras`) **no tiene serie de tiempos**: su O(n·2^r) está deducido pero no validado experimentalmente.
+- El exacto por máscaras (`cobertura_exacta_mascaras`) sí tiene serie de tiempos, pero su barrido en n da pendiente 1,33 y no 1,0: O(n·2^r) es cota de peor caso y solo se relajan las máscaras ya alcanzables. En el barrido en r, en cambio, el factor es 1,92 por categoría más (modelo 2,00).
 - Los tiempos absolutos dependen del computador y de que no haya otros procesos corriendo.
 - En series exponenciales con término constante, el factor de crecimiento se calcula solo donde el tiempo neto (restando la constante) es ≥ 20 % del medido, para que la constante no distorsione.
 
@@ -766,7 +766,7 @@ Los CSV `razon_*.csv` **no miden tiempo** sino calidad: heurística dividida por
 | `experimentos/correr_casos.py` | Ejecutor: corre las variantes sobre un caso y escribe resultado, traza y tiempos | Si cambia **qué se muestra** o se ejecuta |
 | `experimentos/correr_*.py` y `medir.py` | Experimentos de tiempo y de calidad, escriben CSV | Solo para re-medir |
 | `visualizacion/` | Figuras y app Streamlit; solo leen CSV | Casi nunca para la sustentación |
-| `tests/` | 427 pruebas (pytest) | Después de cualquier cambio |
+| `tests/` | 429 pruebas (pytest) | Después de cualquier cambio |
 
 ### 11.2 Reglas de estilo del código (porque se evalúan)
 
@@ -780,7 +780,7 @@ Los CSV `razon_*.csv` **no miden tiempo** sino calidad: heurística dividida por
 
 ```bash
 pip install -r requirements.txt                # instalar dependencias
-python -m pytest -q                             # 427 pruebas (≈ 1 minuto)
+python -m pytest -q                             # 429 pruebas (≈ 1 minuto)
 python -m experimentos.correr_casos             # todos los casos de casos/
 python -m experimentos.correr_casos casos/entrada_G3_mochila_20_nodos.json   # uno solo
 python -m experimentos.correr_todo              # re-medir tiempos (≈ 40 s)
@@ -909,7 +909,7 @@ Porque n·r² es una cota de peor caso: hay menos rondas que min(n, r) y los con
 Se adapta únicamente el lector (`experimentos/casos.py`). `core/` no cambia porque los algoritmos reciben instancias ya validadas.
 
 **20. ¿Qué limitaciones tiene el proyecto?**
-La NP-dureza fuerte de la Variante C está citada (De et al., 1997) y no demostrada por nosotros; el exacto por máscaras no tiene serie de tiempos; las constantes cambian entre corridas; el enunciado dice que el voraz de la Variante B da una solución factible, pero solo si su costo cabe en B.
+La NP-dureza fuerte de la Variante C está citada (De et al., 1997) y no demostrada por nosotros; el barrido en n del exacto por máscaras no ajusta bien a n·2^r; las constantes cambian entre corridas; el enunciado dice que el voraz de la Variante B da una solución factible, pero solo si su costo cabe en B.
 
 ### 12.4 Errores comunes que debes evitar
 

@@ -5,7 +5,7 @@
 - Entrada: n = 20 etapas, presupuesto B = 72.
 - **Etapas aceleradas: {E02, E03, E04, E06, E08, E12}** · costo 72 / 72
 - Duración: 501 → **446** (reducción 55).
-- Tiempo: **0.000090 s** (mediana de 7 repeticiones; mín 0.000089, máx 0.000109). T(n, B) = O(n·B), pseudo-polinomial; 1533 celdas.
+- Tiempo: **0.000092 s** (mediana de 7 repeticiones; mín 0.000090, máx 0.000105). T(n, B) = O(n·B), pseudo-polinomial; 1533 celdas.
 
 - Verificación con fuerza bruta (2^n): reducción óptima 55 ✔ coincide
 
@@ -68,7 +68,7 @@ Se compara no acelerar la etapa i (DP[i−1][b]) con acelerarla (DP[i−1][b−c
 ## Parte 2 — Cobertura mínima de auditoría (menor cantidad)
 
 - Entrada: n = 20 interacciones, r = 12 categorías (d = 4).
-- Tiempo: **0.000013 s** (mediana de 7 repeticiones). factibilidad O(n·r); T(n, r) = O(n·r·min(n, r)).
+- Tiempo: **0.000012 s** (mediana de 7 repeticiones). factibilidad O(n·r); T(n, r) = O(n·r·min(n, r)).
 - **Interacciones auditadas: {E01, E03, E06, E16}** (orden de elección: E01, E16, E06, E03) · cantidad 4.
 - Cobertura: 12/12 categorías (completa).
 - Cota: G ≤ H_d · óptimo (Johnson 1974; Chvátal 1979) · H_d = 2.083 · H_r = 3.103.
@@ -86,7 +86,7 @@ Se compara no acelerar la etapa i (DP[i−1][b]) con acelerarla (DP[i−1][b−c
 ## Variante A1 — cobertura ponderada por costo de auditoría
 
 - Entrada: n = 35 interacciones, r = 12 categorías (d = 4).
-- Tiempo: **0.000024 s** (mediana de 7 repeticiones). factibilidad O(n·r); T(n, r) = O(n·r·min(n, r)).
+- Tiempo: **0.000031 s** (mediana de 7 repeticiones). factibilidad O(n·r); T(n, r) = O(n·r·min(n, r)).
 - **Interacciones auditadas: {E01 parcial, E11 completa, E12 completa, E13 completa, E18 parcial}** (orden de elección: E01 parcial, E12 completa, E13 completa, E11 completa, E18 parcial) · cantidad 5 · costo total 25.
 - Cobertura: 12/12 categorías (completa).
 - Cota: G ≤ H_d · óptimo (Chvátal, 1979) · H_d = 2.083 · H_r = 3.103.
@@ -105,7 +105,7 @@ Se compara no acelerar la etapa i (DP[i−1][b]) con acelerarla (DP[i−1][b−c
 ## Variante C — flujo como DAG (heurística de la ruta crítica)
 
 - Entrada: n = 20 etapas, m = 19 precedencias, B = 72 (cadena en serie). T(n, m) = O(n·(n+m)); sin garantía de optimalidad (docs/04).
-- Tiempo: **0.000054 s** (mediana de 7 repeticiones).
+- Tiempo: **0.000053 s** (mediana de 7 repeticiones).
 - Ruta crítica inicial: E01 → E02 → E03 → E04 → E05 → E06 → E07 → E08 → E09 → E10 → E11 → E12 → E13 → E14 → E15 → E16 → E17 → E18 → E19 → E20 (duración 501).
 - **Etapas aceleradas: {E02, E03, E04, E06, E08, E12}** · costo 72 / 72 · duración final **446**.
 
