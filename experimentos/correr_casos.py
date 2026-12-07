@@ -28,7 +28,11 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from core.combinado import combinado_cobertura_obligatoria_mascaras, evaluar_combinada
+from core.combinado import (
+    combinado_cobertura_obligatoria,
+    combinado_cobertura_obligatoria_mascaras,
+    evaluar_combinada,
+)
 from core.dag import dag_exacto, dag_heuristica
 from core.instancias import InstanciaCombinada, InstanciaDAG, InstanciaMochila, InstanciaSetCover
 from core.mochila import construir_tabla_dp, mochila_dp, mochila_fuerza_bruta, reconstruir_etapas
@@ -212,6 +216,9 @@ def resolver_variante_b(caso: Caso, a1: dict[str, Any], repeticiones: int) -> di
     voraz = evaluar_combinada(inst, mochila.etapas, elegidas)
     out["voraz"] = describir(voraz, {"tiempo_mochila_s": statistics.median(tiempos),
                                      "nota": "el tiempo del voraz de cobertura está en variante_a1"})
+    for regla in (1, 2, 3):
+        tiempos, sol = medir(lambda r=regla: combinado_cobertura_obligatoria(inst, exacta=False, regla=r), repeticiones)
+        out[f"regla{regla}"] = describir(sol, _tiempos(tiempos))
     if exacta is not None:
         out["comparacion"] = {
             "a_estrella": sum(cob.a[j] for j in exacta.interacciones), "a_voraz": audit_g,
@@ -437,6 +444,13 @@ def traza_markdown(res: dict[str, Any]) -> str:
                   f"(costo {s['costo_auditoria']}), quedan {s['presupuesto_para_acelerar']} para acelerar "
                   f"{_lista_n(res, 'etapas', s['etapas_aceleradas'])}; costo total {s['costo_total']}; "
                   f"duración final **{s['duracion_final']}** (reducción {s['reduccion']})."]
+        for regla in (1, 2, 3):
+            s = vb.get(f"regla{regla}")
+            if s:
+                L.append(f"- **Regla {regla}**: auditoría {_lista_n(res, 'variaciones', s['interacciones_auditadas'])} "
+                         f"(costo {s['costo_auditoria']}), quedan {s['presupuesto_para_acelerar']} para acelerar "
+                         f"{_lista_n(res, 'etapas', s['etapas_aceleradas'])}; costo total {s['costo_total']}; "
+                         f"duración final **{s['duracion_final']}** (reducción {s['reduccion']}).")
         cmp_ = vb.get("comparacion")
         if cmp_:
             L += ["", f"- Costo de auditoría: voraz {cmp_['a_voraz']} vs a* = {cmp_['a_estrella']} "

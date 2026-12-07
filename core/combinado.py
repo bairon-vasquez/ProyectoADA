@@ -22,6 +22,7 @@ from core.mochila import construir_tabla_dp, mochila_dp
 from core.set_cover import (
     cobertura_exacta_mascaras,
     cobertura_exacta_ponderada,
+    cobertura_voraz,
     cobertura_voraz_ponderada,
     numero_armonico,
 )
@@ -111,7 +112,7 @@ def evaluar_combinada(
 
 
 def combinado_cobertura_obligatoria(
-    inst: InstanciaCombinada, exacta: bool = True
+    inst: InstanciaCombinada, exacta: bool = True, regla: int = 0
 ) -> SolucionCombinada | None:
     """Caso λ grande: cobertura de costo mínimo C* y luego Mochila con B − a(C*).
 
@@ -122,6 +123,13 @@ def combinado_cobertura_obligatoria(
 
     T = T_cobertura + O(n·B):
       exacta  -> O(2^N · N · r) + O(n·B);   voraz -> O(N·r²) + O(n·B).
+
+    ``regla`` cambia cómo se parte B (solo con ``exacta=False``; 0 = sin cambio):
+      1. Intercambios: cambiar una etapa acelerada por otra, o una interacción auditada por otra,
+         mientras la duración baje y todo siga cubierto.
+      2. Dos costos de auditoría (voraz por costo y voraz por cantidad): se acelera con lo que
+         sobra en cada uno y se devuelve el de menor duración.
+      3. Etapas partidas en dos mitades: cada una se acelera sola con lo que sobra; se devuelve la mejor.
     """
     if exacta:
         cob = cobertura_exacta_ponderada(inst.cobertura)  # O(2^N·N·r)
@@ -131,7 +139,81 @@ def combinado_cobertura_obligatoria(
         return None
     resto = inst.B - cob.costo  # O(1)
     sol = mochila_dp(_cadena_con_presupuesto(inst, resto))  # O(n·resto) ≤ O(n·B)
-    return evaluar_combinada(inst, sol.etapas, cob.indices)  # O(n + N·r)
+    base = evaluar_combinada(inst, sol.etapas, cob.indices)  # O(n + N·r)
+    if exacta or regla == 0:
+        return base
+    ch, c = inst.cadena, inst.cobertura
+
+    if regla == 1:
+        # f[b] = máxima reducción con presupuesto b: una sola tabla, O(n·B)
+        f = construir_tabla_dp(_cadena_con_presupuesto(inst, inst.B))[ch.n]
+        audit = list(cob.indices)
+        gasto = cob.costo  # costo de auditoría actual
+        etapas = list(sol.etapas)
+        veces = [0] * c.r  # cuántas interacciones elegidas cubren cada categoría, O(r)
+        for j in audit:
+            for k in c.conjuntos[j]:
+                veces[k] += 1
+        mejora = True
+        while mejora:  # cada cambio aceptado baja la duración (entera): termina
+            mejora = False
+            # (a) etapa por etapa: la DP ya es óptima para su presupuesto, no debería mejorar
+            usado = gasto + sum(ch.c[i] for i in etapas)
+            for i in etapas:
+                for h in range(ch.n):
+                    if h not in etapas and ch.d[h] > ch.d[i] and usado - ch.c[i] + ch.c[h] <= inst.B:
+                        etapas[etapas.index(i)] = h
+                        mejora = True
+                        break
+                if mejora:
+                    break
+            if mejora:
+                continue
+            # (b) interacción por interacción: ≤ N² parejas, comprobar cobertura O(r)
+            for j in audit:
+                solo_j = [k for k in c.conjuntos[j] if veces[k] == 1]  # quedarían sin cubrir
+                for h in range(c.n):
+                    nuevo = gasto - c.a[j] + c.a[h]
+                    if h in audit or nuevo > inst.B or any(k not in c.conjuntos[h] for k in solo_j):
+                        continue
+                    if f[inst.B - nuevo] > sum(ch.d[i] for i in etapas):  # la duración baja
+                        audit[audit.index(j)] = h
+                        gasto = nuevo
+                        for k in c.conjuntos[j]:
+                            veces[k] -= 1
+                        for k in c.conjuntos[h]:
+                            veces[k] += 1
+                        # se vuelve a acelerar con lo que ahora sobra
+                        etapas = list(mochila_dp(_cadena_con_presupuesto(inst, inst.B - gasto)).etapas)
+                        mejora = True
+                        break
+                if mejora:
+                    break
+        return evaluar_combinada(inst, tuple(etapas), tuple(audit))
+
+    if regla == 2:
+        mejor = base  # primer costo de auditoría: voraz por a_j / nuevas
+        otra = cobertura_voraz(c)  # segundo: voraz por más categorías nuevas, O(N·r²)
+        costo = sum(c.a[j] for j in otra.indices)
+        if costo <= inst.B:
+            acel = mochila_dp(_cadena_con_presupuesto(inst, inst.B - costo))  # O(n·B)
+            candidata = evaluar_combinada(inst, acel.etapas, otra.indices)
+            if candidata.duracion < mejor.duracion:
+                mejor = candidata
+        return mejor
+
+    if regla == 3:
+        mitad = ch.n // 2
+        mejor = None
+        for ini, fin in ((0, mitad), (mitad, ch.n)):  # 2 iteraciones
+            parte = InstanciaMochila(t=ch.t[ini:fin], c=ch.c[ini:fin], d=ch.d[ini:fin], B=resto)
+            etapas_parte = tuple(ini + i for i in mochila_dp(parte).etapas)  # O((n/2)·resto)
+            candidata = evaluar_combinada(inst, etapas_parte, cob.indices)  # duración de TODA la cadena
+            if mejor is None or candidata.duracion < mejor.duracion:
+                mejor = candidata
+        return mejor
+
+    raise ValueError("regla debe ser 0, 1, 2 o 3")
 
 
 def combinado_cobertura_obligatoria_mascaras(inst: InstanciaCombinada) -> SolucionCombinada | None:

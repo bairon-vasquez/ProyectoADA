@@ -1,0 +1,2 @@
+caso,n_etapas,B,duracion_inicial,duracion_final,reduccion,costo_usado,etapas_aceleradas,tiempo_parte1_s,verif_parte1,interacciones,categorias,tamano_cobertura,optimo,razon_voraz_optimo,tiempo_parte2_s,a1_interacciones,a1_costo_voraz,a1_optimo,a1_razon,tiempo_a1_s,B_conjunto,duracion_b_exacta,duracion_b_voraz,duracion_variante_c
+variante_2,50,0,1400,1400,0,0,,0.000011600,omitida,50,40,8,,,0.000077400,50,74,,,0.000116500,109,,1214,1400

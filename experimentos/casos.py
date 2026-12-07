@@ -212,8 +212,10 @@ def _riesgos(valor, idx_cat: dict[str, int], donde: str) -> frozenset[int]:
 def _formato_docente(datos: dict, id_caso: str) -> Caso:
     """Convierte el formato del docente (etapas + variaciones de auditoría) a las instancias del núcleo."""
     par = _objeto(datos.get("parametros", {}), f"{id_caso}: parametros")
-    _requerir(par, ("presupuesto_aceleracion_B",), f"{id_caso}: parametros")
-    B = _entero(par["presupuesto_aceleracion_B"], "parametros.presupuesto_aceleracion_B", 0)
+    # En los datos de la variante de presupuesto conjunto no viene el B de la Parte 1: se toma 0.
+    if par.get("variante") != "presupuesto_conjunto":
+        _requerir(par, ("presupuesto_aceleracion_B",), f"{id_caso}: parametros")
+    B = _entero(par.get("presupuesto_aceleracion_B", 0), "parametros.presupuesto_aceleracion_B", 0)
     conjunto = par.get("presupuesto_conjunto_aceleracion_y_auditoria")
     if conjunto is not None:
         conjunto = _entero(conjunto, "parametros.presupuesto_conjunto_aceleracion_y_auditoria", 0)
