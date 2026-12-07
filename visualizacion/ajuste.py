@@ -114,6 +114,15 @@ def _comb_exacto(r: Fila) -> float:
     return 2**N * N * _CFG_B["r_exacto"]
 
 
+def _oblig_exacta(r: Fila) -> float:
+    N = r["valor_parametro"]
+    return 2**N * N * _CFG_B["r_exacto"]  # la DP (n·B constante) la absorbe c0
+
+
+def _oblig_mascaras(r: Fila) -> float:
+    return _CFG_B["ob_N_masc"] * 2 ** r["valor_parametro"]  # N·2^r
+
+
 MOD_FINO_VORAZ = Modelo("modelo fino", "rondas·Σ|S_j|", _fino, None)
 MOD_FINO_DAG = Modelo("modelo fino", "(pasos+2)·(n+m)", _fino, None)
 
@@ -164,6 +173,17 @@ def _series() -> list[Serie]:
                    (Modelo("n·B + cte", "n·B (+ cobertura constante)", _comb_heur, 1.0),), intercepto=True))
     S.append(Serie("combinado", "combinado_exacto", "N", "Combinado exacto",
                    (Modelo("2^N·N·r + cte", "2^N·N·r (+ n·B constante)", _comb_exacto),),
+                   exponencial=True, factor_esperado=2.0, intercepto=True))
+    # Variante B con cobertura obligatoria
+    for barrido, fijo in (("n", "B"), ("B", "n")):
+        S.append(Serie("combinado", "combinado_oblig_voraz", barrido, f"B obligatoria con voraz, {fijo} fijo",
+                       (Modelo("n·(B−a_g) + cte", "n·(B−a_g) (+ cobertura constante)", _fino, 1.0),),
+                       intercepto=True))
+    S.append(Serie("combinado", "combinado_oblig_exacta", "N", "B obligatoria exacta (enumeración)",
+                   (Modelo("2^N·N·r + cte", "2^N·N·r (+ n·B constante)", _oblig_exacta),),
+                   exponencial=True, factor_esperado=2.0, intercepto=True))
+    S.append(Serie("combinado", "combinado_oblig_mascaras", "r", "B obligatoria exacta (máscaras)",
+                   (Modelo("N·2^r + cte", "N·2^r (+ n·B constante)", _oblig_mascaras),),
                    exponencial=True, factor_esperado=2.0, intercepto=True))
     return S
 

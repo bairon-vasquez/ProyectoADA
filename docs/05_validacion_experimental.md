@@ -144,7 +144,7 @@ Indicadores: **R²** (en escala lineal; lo dominan los tamaños grandes), el **r
 
    ![Mochila DP variando n](../figuras/mochila__mochila_dp__n.png)
 
-2. **Los exactos son exponenciales.** En las seis series exponenciales el tiempo se multiplica por **1,92–2,20 por cada +1** en x (el modelo da 2,00–2,20: el factor extra sobre 2 es el término polinomial n o N, que decrece al aumentar x). En semilog son rectas.
+2. **Los exactos son exponenciales.** En las ocho series exponenciales el tiempo se multiplica por **1,92–2,31 por cada +1** en x (el modelo da 2,00–2,20: lo que el modelo tiene sobre 2 es el término polinomial n o N, que decrece al aumentar x; la mayor diferencia está en la Variante B por máscaras, 2,30 frente a 2,00, §2.6b). En semilog son rectas.
 
    ![Mochila fuerza bruta](../figuras/mochila__mochila_fuerza_bruta__n.png)
 
@@ -225,6 +225,17 @@ Teoría y cotas en [04_aproximaciones.md](04_aproximaciones.md) §3.1. **Diseño
 - **La holgura importa.** Con B justo (holgura 0) el voraz no tiene solución en el 41 % de los casos; cuando cabe, es porque a_g = a\* y no pierde nada. Con más holgura cada unidad de exceso vale menos (de 2,4 a 0,6 unidades de tiempo entre las holguras 0,1 y 0,5), porque se está más arriba en f, donde quedan etapas menos rentables.
 - **La pérdida baja al crecer n por el diseño del experimento:** con r fijo y N = n, hay más interacciones para elegir, a\* es más barato y el exceso del voraz se reduce en valor absoluto; la pérdida por unidad de exceso se mantiene entre 1,3 y 1,5. No es una propiedad general de la Variante B.
 - **Las cotas son holgadas en media** (son de peor caso), aunque se alcanzan en el ejemplo de §3.1. La cota 2, que no necesita a\*, resultó en media más ajustada que la cota 1.
+
+### 2.6b Tiempo de la Variante B obligatoria
+
+Series de `filas_obligatoria` ([correr_combinado.py](../experimentos/correr_combinado.py)); en los barridos del voraz la cobertura es una misma instancia.
+
+| Serie | Modelo | R² | Cociente | Pendiente o factor: medido / modelo |
+|---|---|---|---|---|
+| Voraz, n = 100…1600 | n·(B−a_g) + c0 | 0,9996 | 0,95 – 1,02 | 1,05 / 1,00 |
+| Voraz, B = 500…8000 | n·(B−a_g) + c0 | 1,0000 | 1,00 – 1,02 | 1,04 / 1,00 |
+| Exacta, N = 8…16 | 2^N·N·r + c0 | 0,9998 | 0,49 – 1,05 | 2,31 / 2,16 |
+| Máscaras, r = 10…15 | N·2^r + c0 | 0,9946 | 0,73 – 1,19 | 2,30 / 2,00 |
 
 ### 2.7 Limitaciones
 
