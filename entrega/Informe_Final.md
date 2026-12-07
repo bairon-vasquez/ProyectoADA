@@ -331,7 +331,7 @@ Las cotas de §4 y §5 son de peor caso. En los algoritmos que repiten rondas el
 
 ### 6.3 Resultados
 
-Las 17 series dan 23 ajustes; se añade el ajuste de dos constantes de la ruta crítica.
+Las 19 series dan 25 ajustes; se añade el ajuste de dos constantes de la ruta crítica.
 
 | Serie | Modelo | R² | Cociente t/(c·f) | Pendiente medida / modelo | Factor por +1 medido / modelo |
 |---|---|---|---|---|---|
@@ -348,6 +348,8 @@ Las 17 series dan 23 ajustes; se añade el ajuste de dos constantes de la ruta c
 | Voraz A1, r = 50…1600 | fino | 0,9993 | 0,99 – 1,43 | 1,17 / 1,27 | |
 | Cobertura exacta, n = 12…22 | Σ C(n,k)·k·r | 0,9974 | 0,99 – 1,41 | | 2,03 / 2,09 |
 | Cobertura exacta A1, n = 8…16 | 2^n·n·r | 1,0000 | 1,00 – 1,21 | | 2,14 / 2,18 |
+| Exacto por máscaras, n = 25…800 | n·2^r | 0,9816 | 0,35 – 1,19 | 1,33 / 1,00 | |
+| Exacto por máscaras, r = 10…15 | n·2^r | 0,9989 | 0,99 – 1,22 | | 1,92 / 2,00 |
 | Ruta crítica, n = 250…8000 | n+m | 0,8431 | 0,51 – 1,20 | 0,55 / 0,29 | |
 | Ruta crítica, m = 1000…32000 | n+m | 0,9708 | 0,95 – 1,54 | 0,58 / 0,71 | |
 | Ruta crítica, ambos barridos | a·n + b·m | 0,9933 | error medio 10,4 % | | |
@@ -372,9 +374,11 @@ En el exacto de la Variante B el factor se calcula sobre t − c0 usando los tam
 
 ![Mochila DP variando B](../figuras/mochila__mochila_dp__B.png)
 
-**Los exactos son exponenciales.** En las cinco series exponenciales el tiempo se multiplica por 2,03 a 2,20 con cada unidad más (el modelo da 2,09 a 2,20). La fuerza bruta pasa de 0,1 ms (n = 8) a 208 ms (n = 18).
+**Los exactos son exponenciales.** En las seis series exponenciales el tiempo se multiplica por 1,92 a 2,20 con cada unidad más (el modelo da 2,00 a 2,20). La fuerza bruta pasa de 0,1 ms (n = 8) a 208 ms (n = 18).
 
 ![Mochila fuerza bruta en escala semilogarítmica](../figuras/mochila__mochila_fuerza_bruta__n.png)
+
+**El exacto por máscaras, O(n·2^r), es exponencial en r y no más que lineal en n.** En el barrido en **n** (r = 12) el cociente va de 0,35 a 1,19 y la pendiente es 1,33, no 1,0: el tiempo crece algo más que lineal mientras n es chico y se aplana al final (de n = 400 a 800 solo sube ×1,6). Es la misma situación del voraz: O(n·2^r) es cota de peor caso. En cada interacción el ciclo recorre las 2^r máscaras, pero solo relaja (el trabajo caro) las máscaras ya alcanzables (dp[M] finito), y esa fracción crece con n: en una comprobación aparte, contando las máscaras alcanzables de las mismas instancias, va de 4 % del total (n = 25) a 91 % (n = 800). La cota se cumple; no es ajustada hasta que la fracción satura. En el barrido en **r** (n = 24) el ajuste es muy bueno: R² = 0,9989, cociente 0,99–1,22 y factor 1,92 por cada categoría más (el modelo da 2,00).
 
 **Ruta crítica es lineal en n y en m.** Una sola constante c·(n+m) ajusta mal, porque procesar un nodo cuesta más que relajar una arista. Con dos constantes sobre los 12 puntos de ambos barridos, t ≈ 374 ns·n + 155 ns·m con R² = 0,9933.
 
@@ -505,7 +509,7 @@ El detalle de uso y del formato de entrada está en el Manual técnico.
 
 - Las series tienen 5 o 6 tamaños: identifican el orden de crecimiento, no estiman constantes con precisión. Entre corridas las constantes varían.
 - Los tiempos absolutos dependen del equipo y de que el código es Python con ciclos explícitos; se valida la forma del crecimiento.
-- El exacto por máscaras, O(n·2^r), está deducido y probado, pero **no tiene serie de tiempos**.
+- El barrido en n del exacto por máscaras no ajusta bien a n·2^r (pendiente 1,33 frente a 1,0): la cota es válida pero no ajustada mientras pocas máscaras son alcanzables. Esa explicación se comprobó con un conteo aparte, que no está en los CSV.
 - Para exhibir el peor caso n·r² del voraz haría falta una familia con unas r rondas y conjuntos de tamaño proporcional a r; las instancias medidas no la forman.
 - Las heurísticas de la Variante B (λ) y de la Variante C no tienen factor de aproximación; hay contraejemplos (§5.5 y §5.6).
 - La programación dinámica solo es práctica con B moderado.

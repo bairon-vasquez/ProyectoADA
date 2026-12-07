@@ -69,6 +69,12 @@ Igual que el voraz, pero elige la interacción de menor `a_j / nuevas` (costo po
 
 Cada algoritmo de `core/` está escrito con ciclos explícitos (sin vectorizar) y lleva comentarios `# O(.)` que indican el costo de cada línea y cuántas veces corre cada ciclo. Esos comentarios coinciden con la deducción de T(n) del informe.
 
+### 3.5 Variantes B y C (módulos nuevos)
+
+**Variante C, `core/dag.py`.** `preparar_dag` calcula el orden topológico (algoritmo de Kahn, O(n+m)) y rechaza ciclos; `ruta_critica` hace la DP de la ruta más larga en ese orden, con pesos t_i − d_i·x_i (O(n+m)); `dag_exacto` enumera las 2^n decisiones (O(2^n·(n+m)), referencia para n ≤ 16); `dag_heuristica` acelera en la ruta crítica la etapa de mayor d_i/c_i que quepa en el presupuesto y recalcula la ruta, porque al acelerar la ruta crítica puede cambiar (O(n·(n+m))).
+
+**Variante B, `core/combinado.py`.** `combinado_cobertura_obligatoria_mascaras` calcula la cobertura de costo mínimo a\* por máscaras y resuelve la Mochila con B − a\* (exacta); `combinado_cobertura_obligatoria(exacta=False)` lo hace con el voraz ponderado; `combinado_heuristica` cubre el caso de λ general (O(n·B + N·r·min(N, r))); `combinado_exacto` es la referencia (O(n·B + 2^N·N·r)). `perdida_voraz` calcula cuánto tiempo se pierde por cubrir con el voraz y sus dos cotas (O(d) por presupuesto, a partir de la última fila de la DP).
+
 ---
 
 ## 4. Estructura del código
@@ -259,7 +265,11 @@ python -m experimentos.correr_casos casos/caso_01_etapa0.json   # un solo caso
 python -m experimentos.correr_casos casos/ --repeticiones 11 --salida mi_salida/
 ```
 
-Opciones: el primer argumento es un archivo o una carpeta (por defecto `casos/`); `--repeticiones` fija cuántas veces se mide cada algoritmo (por defecto 7); `--salida` cambia la carpeta de salida.
+Opciones: el primer argumento es un archivo o una carpeta (por defecto `casos/`); `--repeticiones` fija cuántas veces se mide cada algoritmo (por defecto 7); `--salida` cambia la carpeta de salida; `--zip` empaqueta la carpeta de salida en `<salida>.zip` para enviarla. Si un archivo de una carpeta es inválido, se avisa (`AVISO: se omite …`) y se corren los demás.
+
+Con datos nuevos: `python -m experimentos.correr_casos datos/ --salida resultados/ --zip`.
+
+**Casos de control** (semilla fija; el README trae el comando de cada uno): `caso_01_etapa0` a `caso_07_variante_b_conjunto` y `entrada_G3_mochila_20_nodos`. Los casos 06 (Variante C con flujo en ramas, semilla 606) y 07 (Variante B con presupuesto conjunto, semilla 707) ejercitan las piezas nuevas; ambos están en el formato del docente (§5.1b).
 
 **3. Regenerar los casos de ejemplo** (opcional; son reproducibles, semilla fija):
 
@@ -290,7 +300,7 @@ streamlit run visualizacion/app.py        # aplicación de sustentación
 ### 6.2 Usar los casos de la profesora
 
 1. Copiar los archivos a la carpeta `casos/` (o a otra) y ejecutar `python -m experimentos.correr_casos <ruta>`.
-2. Si los casos usan el formato de §5.1 o el del docente (§5.1b), no hay que cambiar nada. El caso `entrada_G3_mochila_20_nodos.json` del docente ya está en `casos/` y se ejecuta así: `python -m experimentos.correr_casos casos/entrada_G3_mochila_20_nodos.json`.
+2. Si los casos usan el formato de §5.1 o el del docente (§5.1b), no hay que cambiar nada. El lector tolera enteros escritos como `18.0`, archivos con BOM y conteos de `parametros` que no coinciden con los datos (avisa y usa los datos reales); lo demás que incumple el formato se rechaza con un mensaje que dice qué campo falla. El caso `entrada_G3_mochila_20_nodos.json` del docente ya está en `casos/` y se ejecuta así: `python -m experimentos.correr_casos casos/entrada_G3_mochila_20_nodos.json`.
 3. Si usan otro formato, se adapta **solo** la función de lectura de `experimentos/casos.py` para que produzca las mismas estructuras (`InstanciaMochila` e `InstanciaSetCover`, más los nombres de `Caso`). Los algoritmos, el ejecutor y las salidas no cambian.
 
 ---
@@ -305,6 +315,7 @@ streamlit run visualizacion/app.py        # aplicación de sustentación
 - La traza de cada caso es consistente con su resultado (las decisiones de la reconstrucción son las etapas aceleradas; DP[n][B] es la reducción; la última elección del voraz deja 0 categorías pendientes).
 - Los casos versionados en `casos/` coinciden con los que genera `generar_casos.py`.
 - El exacto por máscaras se compara con la fuerza bruta en instancias aleatorias pequeñas, y el lector del docente se prueba con el caso real (`tests/test_formato_docente.py`).
+- Los casos de control 06 (Variante C) y 07 (Variante B) se ejecutan en las pruebas: se comprueba que el flujo en ramas omite la Mochila, que la heurística no supera al exacto, que la cobertura exacta no es peor que la voraz y que se respeta el presupuesto conjunto. Además se prueban las tolerancias del lector (floats enteros, BOM, conteos inconsistentes) y la carpeta con un caso inválido.
 
 ---
 

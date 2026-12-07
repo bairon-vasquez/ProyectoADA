@@ -7,7 +7,7 @@ Ejemplo de la Etapa 0: óptimo de la Parte 1 = {2, 3} (duración 23 → 18); óp
 - Entrada: n = 4 etapas, presupuesto B = 6.
 - **Etapas aceleradas: {2, 3}** · costo 6 / 6
 - Duración: 23 → **18** (reducción 5).
-- Tiempo: **0.000008 s** (mediana de 7 repeticiones; mín 0.000004, máx 0.000017). T(n, B) = O(n·B), pseudo-polinomial; 35 celdas.
+- Tiempo: **0.000005 s** (mediana de 7 repeticiones; mín 0.000004, máx 0.000014). T(n, B) = O(n·B), pseudo-polinomial; 35 celdas.
 
 - Verificación con fuerza bruta (2^n): reducción óptima 5 ✔ coincide
 

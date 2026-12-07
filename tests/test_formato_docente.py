@@ -233,3 +233,26 @@ def test_una_carpeta_con_un_caso_invalido_corre_los_demas(datos, tmp_path):
     (casos / "roto.json").write_text("{no es json", encoding="utf-8")
     res = main(casos, tmp_path / "salida", repeticiones=1)
     assert [r["id"] for r in res] == ["bueno"]
+
+
+CASOS_DIR = Path(__file__).resolve().parent.parent / "casos"
+
+
+def test_caso_de_control_variante_c_con_ramas():
+    """caso_06: flujo en ramas (no es cadena) -> se omite la Mochila y se resuelve la Variante C; la heurística no gana al exacto."""
+    res = resolver_caso(cargar_caso(CASOS_DIR / "caso_06_variante_c_dag.json"), repeticiones=1)
+    vc = res["variante_c"]
+    assert not vc["entrada"]["es_cadena"] and vc["entrada"]["n"] == 12 and "omitida" in res["parte1"]
+    assert vc["verificacion"]["duracion_optima"] <= vc["resultado"]["duracion_final"] <= vc["resultado"]["duracion_inicial"]
+    assert vc["resultado"]["costo_usado"] <= vc["entrada"]["B"]
+
+
+def test_caso_de_control_variante_b_con_presupuesto_conjunto():
+    """caso_07: cadena con presupuesto conjunto -> Variante B: la cobertura exacta no es peor que la voraz y se respeta B."""
+    res = resolver_caso(cargar_caso(CASOS_DIR / "caso_07_variante_b_conjunto.json"), repeticiones=1)
+    vb = res["variante_b"]
+    cmp = vb["comparacion"]
+    assert cmp["a_estrella"] <= cmp["a_voraz"] and cmp["duracion_exacta"] <= cmp["duracion_voraz"]
+    assert cmp["tiempo_perdido_por_exceso_de_auditoria"] == cmp["duracion_voraz"] - cmp["duracion_exacta"] >= 0
+    assert vb["exacta"]["costo_total"] <= vb["presupuesto_conjunto"] and vb["voraz"]["costo_total"] <= vb["presupuesto_conjunto"]
+

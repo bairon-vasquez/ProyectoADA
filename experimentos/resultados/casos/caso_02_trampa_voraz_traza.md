@@ -7,7 +7,7 @@ Parte 2 con la trampa clásica: el voraz elige primero el conjunto más grande y
 - Entrada: n = 8 etapas, presupuesto B = 20.
 - **Etapas aceleradas: {1, 2, 3, 5}** · costo 18 / 20
 - Duración: 59 → **36** (reducción 23).
-- Tiempo: **0.000013 s** (mediana de 7 repeticiones; mín 0.000013, máx 0.000019). T(n, B) = O(n·B), pseudo-polinomial; 189 celdas.
+- Tiempo: **0.000013 s** (mediana de 7 repeticiones; mín 0.000012, máx 0.000022). T(n, B) = O(n·B), pseudo-polinomial; 189 celdas.
 
 - Verificación con fuerza bruta (2^n): reducción óptima 23 ✔ coincide
 

@@ -143,16 +143,16 @@ def test_tabla_grande_se_omite_pero_queda_la_reconstruccion():
 def test_casos_de_ejemplo_y_salidas(tmp_path):
     casos, salida = tmp_path / "casos", tmp_path / "salida"
     generar_casos.main(casos)
-    assert len(list(casos.glob("*.json"))) == 5
+    assert len(list(casos.glob("*.json"))) == 7
     resultados = main(casos, salida, repeticiones=2)
-    assert len(resultados) == 5
+    assert len(resultados) == 7
     for r in resultados:
         assert (salida / f"{r['id']}.json").exists() and (salida / f"{r['id']}_traza.md").exists()
         json.loads((salida / f"{r['id']}.json").read_text(encoding="utf-8"))  # JSON válido
     with open(salida / "resumen_casos.csv", encoding="utf-8") as fh:
         filas = list(csv.DictReader(fh))
-    assert list(filas[0].keys()) == COLUMNAS_RESUMEN and len(filas) == 5
-    assert all(f["verif_parte1"] in ("ok", "omitida") for f in filas)  # nunca "FALLA"
+    assert list(filas[0].keys()) == COLUMNAS_RESUMEN and len(filas) == 7
+    assert all(f["verif_parte1"] in ("ok", "omitida", "") for f in filas)  # nunca "FALLA" ("" = flujo en ramas, sin Parte 1)
     md = (salida / "caso_01_etapa0_traza.md").read_text(encoding="utf-8")
     assert "Etapas aceleradas: {2, 3}" in md and "Elecciones del voraz" in md
 

@@ -40,6 +40,8 @@ Objetivo: medir el tiempo de cada algoritmo en tamaños crecientes y contrastarl
 | | idem | r | 50 … 1600 (×2) | n = 400 | O(n·r²) |
 | | `cobertura_exacta` | n | 12, 14, …, 22 | r = 24 | O(2ⁿ·n·r) |
 | | `cobertura_exacta_ponderada` | n | 8, 10, …, 16 | r = 20 | O(2ⁿ·n·r) |
+| | `cobertura_exacta_mascaras` | n | 25 … 800 (×2) | r = 12 | O(n·2^r) |
+| | idem | r | 10, 11, …, 15 | n = 24 | O(n·2^r) |
 | `dag.csv` | `ruta_critica` | n | 250 … 8000 (×2) | m = 4000 | O(n+m) |
 | | `ruta_critica` | m | 1000 … 32000 (×2) | n = 2000 | O(n+m) |
 | | `dag_heuristica` | n | 100 … 1600 (×2) | m = 1600 | O(n·(n+m)) |
@@ -120,6 +122,8 @@ Indicadores: **R²** (en escala lineal; lo dominan los tamaños grandes), el **r
 | Voraz ponderado (A1), variando r | rondas·Σ\|S_j\| (fino) | 0,9993 | 0,99 – 1,43 | 1,17 / 1,27 | |
 | Set Cover exacto | Σ_{k≤k*} C(n,k)·k·r | 0,9974 | 0,99 – 1,41 | | 2,03 / 2,09 |
 | Set Cover exacto ponderado (A1) | 2^n·n·r | 1,0000 | 1,00 – 1,21 | | 2,14 / 2,18 |
+| Exacto por máscaras, variando n | n·2^r | 0,9816 | 0,35 – 1,19 | 1,33 / 1,00 | |
+| Exacto por máscaras, variando r | n·2^r | 0,9989 | 0,99 – 1,22 | | 1,92 / 2,00 |
 | Ruta crítica, variando m | n+m | 0,9708 | 0,95 – 1,54 | 0,58 / 0,71 | |
 | Ruta crítica, variando n | n+m | 0,8431 | 0,51 – 1,20 | 0,55 / 0,29 | |
 | Ruta crítica, ambos barridos | a·n + b·m | 0,9933 | (error rel. medio 10,4 %) | | |
@@ -140,7 +144,7 @@ Indicadores: **R²** (en escala lineal; lo dominan los tamaños grandes), el **r
 
    ![Mochila DP variando n](../figuras/mochila__mochila_dp__n.png)
 
-2. **Los exactos son exponenciales.** En las cinco series exponenciales el tiempo se multiplica por **2,03–2,20 por cada +1** en x (el modelo da 2,09–2,20: el factor extra sobre 2 es el término polinomial n o N, que decrece al aumentar x). En semilog son rectas.
+2. **Los exactos son exponenciales.** En las seis series exponenciales el tiempo se multiplica por **1,92–2,20 por cada +1** en x (el modelo da 2,00–2,20: el factor extra sobre 2 es el término polinomial n o N, que decrece al aumentar x). En semilog son rectas.
 
    ![Mochila fuerza bruta](../figuras/mochila__mochila_fuerza_bruta__n.png)
 
@@ -149,7 +153,9 @@ Indicadores: **R²** (en escala lineal; lo dominan los tamaños grandes), el **r
 
    ![Ruta crítica a·n + b·m](../figuras/dag__ruta_critica__conjunto.png)
 
-5. **Combinado.** La heurística es lineal en n y en B (pendientes 1,05 y 1,05) una vez absorbida la parte constante de cobertura, y el exacto crece ×2,20 por cada interacción más, igual que su modelo.
+5. **Exacto por máscaras, O(n·2^r).** En el barrido en **n** (r = 12) el cociente va de 0,35 a 1,19 y la pendiente es 1,33, no 1,0: el tiempo crece algo más que lineal mientras n es chico y se aplana al final (de n = 400 a 800 solo sube ×1,6). Es la misma situación del voraz: O(n·2^r) es cota de peor caso. En cada interacción el ciclo recorre las 2^r máscaras, pero solo relaja (el trabajo caro) las máscaras ya alcanzables (dp[M] finito), y esa fracción crece con n: en una comprobación aparte, contando las máscaras alcanzables de las mismas instancias, va de 4 % del total (n = 25) a 91 % (n = 800). La cota se cumple; no es ajustada hasta que la fracción satura. En el barrido en **r** (n = 24) el ajuste es muy bueno: R² = 0,9989, cociente 0,99–1,22 y factor 1,92 por cada categoría más (el modelo da 2,00).
+
+6. **Combinado.** La heurística es lineal en n y en B (pendientes 1,05 y 1,05) una vez absorbida la parte constante de cobertura, y el exacto crece ×2,20 por cada interacción más, igual que su modelo.
 
 ### 2.4 Lo que NO coincide con la cota de peor caso (y por qué)
 
@@ -224,7 +230,7 @@ Teoría y cotas en [04_aproximaciones.md](04_aproximaciones.md) §3.1. **Diseño
 
 - Series de **5–6 tamaños** y 3–7 repeticiones: sirven para identificar el orden de crecimiento, no para estimar constantes con precisión. El rango mín.–máx. de las repeticiones (líneas finas verticales) llega a ±10 % en los tiempos más cortos (< 1 ms).
 - Entre dos corridas completas cambian las constantes (por ejemplo, el costo por nodo de la ruta crítica varió cerca de un 25 %), pero las pendientes y los factores de las series principales se mantienen.
-- El exacto por máscaras (`cobertura_exacta_mascaras`) no tiene serie de tiempos: su O(n·2^r) está deducido pero no validado experimentalmente.
+- El exacto por máscaras se mide solo con instancias de a_j ∈ [1, 9] y p = 0,3 y su barrido en n no ajusta bien a n·2^r (pendiente 1,33 frente a 1,0); la explicación (fracción de máscaras alcanzables) se comprobó aparte y no está en `extra`.
 - Los tiempos absolutos dependen del equipo y de que el código es **Python puro con ciclos explícitos**; lo que se valida es la *forma* del crecimiento (pendiente, factor, cociente constante), no los segundos.
 - R² en escala lineal lo dominan los tamaños grandes, por eso se reporta también el rango del cociente.
 - En los exactos de Set Cover y DAG el cociente llega a 1,2–1,5 en algún punto: el exacto se detiene antes de recorrer todos los subconjuntos del nivel k\*, y las instancias varían en k\*.
