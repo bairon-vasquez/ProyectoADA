@@ -57,6 +57,8 @@ Todos los valores son enteros no negativos. Instancias sintéticas con semilla f
 
 - Entrega final, requisitos de evidencia: casos de control con semilla fija `caso_06_variante_c_dag` (flujo en ramas, semilla 606) y `caso_07_variante_b_conjunto` (presupuesto conjunto, semilla 707), generados por `generar_casos.py` en formato docente; el README trae un comando por caso. El exacto por máscaras ya tiene serie de tiempos (`filas_mascaras` en `correr_set_cover.py`, series en `ajuste.py`: 19 series, 25 ajustes): el barrido en r ajusta (R² 0,9989, factor 1,92 frente a 2,00) y el barrido en n NO (pendiente 1,33 frente a 1,0, cota válida pero no ajustada mientras pocas máscaras son alcanzables). Se midió solo esa serie y se agregó a `set_cover.csv`; las demás no se re-midieron.
 
+- La Variante B obligatoria (la del enunciado) tiene 4 series propias (`filas_obligatoria` en `correr_combinado.py`: voraz en n y B, exacta en N, máscaras en r); total 23 series y 29 ajustes. Se midieron solo esas y se agregaron a `combinado.csv`. El informe final abre con un mapa por pieza y trae la tabla de todos los casos de control (§7.4).
+
 ## Preguntas abiertas para el docente (de la Etapa 0)
 
 - Variante ponderada: ¿A1 (costos por interacción) o A2 (pesos por categoría con límite de auditorías)? Se implementa A1.

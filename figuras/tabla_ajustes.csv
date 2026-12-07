@@ -24,3 +24,7 @@ DAG exacto,dag_exacto,n,2^n·(n+m),5,0.0,0.999055,0.172513,0.994395,1.533353,,,,
 "Combinado heurística, B fijo",combinado_heuristica,n,n·B (+ cobertura constante),5,0.0,0.999821,0.035811,0.977898,1.154784,1.050125,1.0,1.0,,
 "Combinado heurística, n fijo",combinado_heuristica,B,n·B (+ cobertura constante),5,0.0,0.999875,0.02086,0.986437,1.080314,1.053369,0.998704,1.0,,
 Combinado exacto,combinado_exacto,N,2^N·N·r (+ n·B constante),5,0.0,0.999977,0.035408,0.873523,1.015216,,,,2.197747,2.195052
+"B obligatoria con voraz, B fijo",combinado_oblig_voraz,n,n·(B−a_g) (+ cobertura constante),5,0.0,0.999611,0.025533,0.948868,1.024859,1.051511,1.0,1.0,,
+"B obligatoria con voraz, n fijo",combinado_oblig_voraz,B,n·(B−a_g) (+ cobertura constante),5,0.0,0.99999,0.006046,0.99624,1.022136,1.037753,1.003262,1.0,,
+B obligatoria exacta (enumeración),combinado_oblig_exacta,N,2^N·N·r (+ n·B constante),5,0.0,0.999765,0.284961,0.485531,1.05177,,,,2.309177,2.162695
+B obligatoria exacta (máscaras),combinado_oblig_mascaras,r,N·2^r (+ n·B constante),6,0.0,0.994571,0.13514,0.728762,1.194666,,,,2.298606,2.0

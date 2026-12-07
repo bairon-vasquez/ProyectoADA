@@ -22,6 +22,20 @@ El Proyecto Ruta decide, sobre el flujo que atraviesa una solicitud, **qué etap
 
 ---
 
+## Mapa por pieza
+
+Dónde está, para cada pieza, lo que se le pide.
+
+| Pieza | Tamaño de la entrada | T(n) deducido | Garantía o contraejemplo | Medición | Casos de control (§7.4) |
+|---|---|---|---|---|---|
+| Parte 1 | §2.1 | §4.1, §4.2 | Exacto (§4.1) | §6.3: Mochila DP y fuerza bruta | 01–05, 07, docente |
+| Parte 2 | §2.2 | §4.3, §5.1 | H_d (§5.2) | §6.3: Voraz, cobertura exacta y máscaras | todos |
+| Variante A1 | §2.3 | §4.3, §5.3 | H_d (§5.3) | §6.3: Voraz A1 y cobertura exacta A1 | 04, 06, 07, docente |
+| Variante B | §2.4 | §4.5, §5.4, §5.5 | Óptimo (§4.5); pérdida del voraz (§5.4); contraejemplo λ (§5.5) | §6.3 y §6.6 | 07, docente |
+| Variante C | §2.5 | §4.4, §5.6 | Contraejemplo (§5.6) | §6.3: Ruta crítica, heurística C y exacto C | 06, 07, docente |
+
+---
+
 ## 1. Notación y modelo de costo
 
 - [n] = {1, 2, …, n}.
@@ -220,6 +234,8 @@ Al procesar v, el fin de sus predecesores ya es definitivo. Cada nodo y cada ari
 
     T = O(2^N·N·r + n·B)
 
+Con la cobertura por máscaras de categorías (§4.3), que es la que usa el ejecutor de casos, T = O(N·2^r + n·B). Con el voraz de A1 (§5.4), T = O(N·r·min(N, r) + n·(B − a_g)).
+
 **Por qué es óptimo.** Sea f(b) la máxima reducción con presupuesto b; f es no decreciente, porque lo factible con b también lo es con b+1. Toda solución que cubra todo gasta al menos a\* en auditoría, así que acelera con a lo sumo B − a\* y reduce a lo sumo f(B − a\*). La solución construida alcanza ese valor. ∎
 
 **Exacto de referencia para λ general:** una sola tabla O(n·B) y, para cada C ⊆ [N] con costo ≤ B, evaluar Σ t − f(B − a(C)) más la penalización: T = O(n·B + 2^N·N·r).
@@ -331,7 +347,7 @@ Las cotas de §4 y §5 son de peor caso. En los algoritmos que repiten rondas el
 
 ### 6.3 Resultados
 
-Las 19 series dan 25 ajustes; se añade el ajuste de dos constantes de la ruta crítica.
+Las 23 series dan 29 ajustes; se añade el ajuste de dos constantes de la ruta crítica.
 
 | Serie | Modelo | R² | Cociente t/(c·f) | Pendiente medida / modelo | Factor por +1 medido / modelo |
 |---|---|---|---|---|---|
@@ -360,9 +376,13 @@ Las 19 series dan 25 ajustes; se añade el ajuste de dos constantes de la ruta c
 | Exacto C, n = 8…16 | 2^n·(n+m) | 0,9991 | 0,99 – 1,53 | | 2,06 / 2,18 |
 | Heurística B, n = 100…1600 | n·B + c0 | 0,9998 | 0,98 – 1,15 | 1,05 / 1,00 | |
 | Heurística B, B = 250…4000 | n·B + c0 | 0,9999 | 0,99 – 1,08 | 1,05 / 1,00 | |
-| Exacto B, N = 6…14 | 2^N·N·r + c0 | 1,0000 | 0,87 – 1,02 | | 2,20 / 2,20 |
+| Exacto B (λ), N = 6…14 | 2^N·N·r + c0 | 1,0000 | 0,87 – 1,02 | | 2,20 / 2,20 |
+| B obligatoria con voraz, n = 100…1600 | n·(B−a_g) + c0 | 0,9996 | 0,95 – 1,02 | 1,05 / 1,00 | |
+| B obligatoria con voraz, B = 500…8000 | n·(B−a_g) + c0 | 1,0000 | 1,00 – 1,02 | 1,04 / 1,00 | |
+| B obligatoria exacta, N = 8…16 | 2^N·N·r + c0 | 0,9998 | 0,49 – 1,05 | | 2,31 / 2,16 |
+| B obligatoria por máscaras, r = 10…15 | N·2^r + c0 | 0,9946 | 0,73 – 1,19 | | 2,30 / 2,00 |
 
-En el exacto de la Variante B el factor se calcula sobre t − c0 usando los tamaños en que ese tiempo neto es al menos el 20 % del medido; en el menor tamaño la constante domina y la resta es ruido.
+«B (λ)» es la versión con penalización; «B obligatoria» es la que fija el enunciado. En los exactos de la Variante B el factor se calcula sobre t − c0 usando los tamaños en que ese tiempo neto es al menos el 20 % del medido; en el menor tamaño la constante domina y la resta es ruido.
 
 ![Resumen: pendientes y factores medidos frente a los del modelo](../figuras/resumen_pendientes.png)
 
@@ -374,11 +394,17 @@ En el exacto de la Variante B el factor se calcula sobre t − c0 usando los tam
 
 ![Mochila DP variando B](../figuras/mochila__mochila_dp__B.png)
 
-**Los exactos son exponenciales.** En las seis series exponenciales el tiempo se multiplica por 1,92 a 2,20 con cada unidad más (el modelo da 2,00 a 2,20). La fuerza bruta pasa de 0,1 ms (n = 8) a 208 ms (n = 18).
+**Los exactos son exponenciales.** En las ocho series exponenciales el tiempo se multiplica por 1,92 a 2,31 con cada unidad más (el modelo da 2,00 a 2,20). La fuerza bruta pasa de 0,1 ms (n = 8) a 208 ms (n = 18).
 
 ![Mochila fuerza bruta en escala semilogarítmica](../figuras/mochila__mochila_fuerza_bruta__n.png)
 
 **El exacto por máscaras, O(n·2^r), es exponencial en r y no más que lineal en n.** En el barrido en **n** (r = 12) el cociente va de 0,35 a 1,19 y la pendiente es 1,33, no 1,0: el tiempo crece algo más que lineal mientras n es chico y se aplana al final (de n = 400 a 800 solo sube ×1,6). Es la misma situación del voraz: O(n·2^r) es cota de peor caso. En cada interacción el ciclo recorre las 2^r máscaras, pero solo relaja (el trabajo caro) las máscaras ya alcanzables (dp[M] finito), y esa fracción crece con n: en una comprobación aparte, contando las máscaras alcanzables de las mismas instancias, va de 4 % del total (n = 25) a 91 % (n = 800). La cota se cumple; no es ajustada hasta que la fracción satura. En el barrido en **r** (n = 24) el ajuste es muy bueno: R² = 0,9989, cociente 0,99–1,22 y factor 1,92 por cada categoría más (el modelo da 2,00).
+
+**La Variante B obligatoria sigue sus dos términos.** Con el voraz, la cobertura se deja fija y domina la DP: las pendientes en n y en B son 1,05 y 1,04. Los dos exactos son exponenciales, en N (enumeración) y en r (máscaras). El ajuste por máscaras es el menos fino (cociente 0,73–1,19 y factor 2,30 frente a 2,00): son tiempos de pocos milisegundos y no se aisló la causa de la diferencia.
+
+![Variante B obligatoria con voraz variando B](../figuras/combinado__combinado_oblig_voraz__B.png)
+
+![Variante B obligatoria exacta variando N](../figuras/combinado__combinado_oblig_exacta__N.png)
 
 **Ruta crítica es lineal en n y en m.** Una sola constante c·(n+m) ajusta mal, porque procesar un nodo cuesta más que relajar una arista. Con dos constantes sobre los 12 puntos de ambos barridos, t ≈ 374 ns·n + 155 ns·m con R² = 0,9933.
 
@@ -438,7 +464,7 @@ Diseño: n = N ∈ {10, 20, 40, 80, 160}, r = 12, a_j ∈ [1, 9], 40 semillas po
 
 ---
 
-## 7. El caso del docente (`entrada_G3_mochila_20_nodos`)
+## 7. Casos de control (§7.1 a §7.3: el del docente, `entrada_G3_mochila_20_nodos`)
 
 ### 7.1 Lectura del archivo
 
@@ -487,6 +513,23 @@ El óptimo también es 4 (por ejemplo E02, E03, E04, E05): razón 1,00 ≤ H_4.
 **Variante C:** en una cadena todas las etapas están siempre en la ruta crítica, así que cada aceleración reduce la duración en su d_i completo y el problema es la mochila. La heurística coincide aquí con el óptimo, aunque no tiene esa garantía en general.
 
 La traza completa, la tabla DP de 21 × 73 celdas y el tiempo de cada repetición están en `experimentos/resultados/casos/`.
+
+### 7.4 Todos los casos de control
+
+Cada caso se ejecuta con `python -m experimentos.correr_casos casos/<caso>.json`. Los tiempos son la mediana de 7 repeticiones.
+
+| Caso | Semilla | Parte 1: duración (tiempo) | Parte 2: voraz / óptimo (tiempo) | A1: voraz / óptimo (tiempo) | Variantes B y C |
+|---|---|---|---|---|---|
+| `caso_01_etapa0` | a mano | 23 → 18 (5 µs) | 2 / 2 (4 µs) | | |
+| `caso_02_trampa_voraz` | a mano | 59 → 36 (13 µs) | 3 / 2 (3 µs) | | |
+| `caso_03_mediano` | 303 | 92 → 62 (29 µs) | 5 / 5 (9 µs) | | |
+| `caso_04_costos_A1` | 404 | 108 → 67 (98 µs) | 3 / 3 (7 µs) | 10 / 9 (9 µs) | |
+| `caso_05_grande` | 505 | 3170 → 1590 (39 ms) | 11 / sin exacto (750 µs) | | |
+| `caso_06_variante_c_dag` | 606 | no aplica (ramas) | 3 / 3 (5 µs) | 16 / 12 (16 µs) | C: 56, exacto 50 |
+| `caso_07_variante_b_conjunto` | 707 | 279 → 196 (32 µs) | 5 / 4 (14 µs) | 21 / 17 (46 µs) | B: 161 exacta, 162 voraz; C: 199 |
+| `entrada_G3_mochila_20_nodos` | del docente | 501 → 446 (92 µs) | 4 / 4 (12 µs) | 25 / 24 (31 µs) | B: 443 exacta, 444 voraz; C: 446 |
+
+El resultado completo y la traza de cada caso están en `experimentos/resultados/casos/<caso>.json` y `<caso>_traza.md`.
 
 ---
 
