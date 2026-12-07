@@ -1,0 +1,686 @@
+{
+  "id": "variante_3",
+  "descripcion": "",
+  "parte1": {
+    "omitida": "el flujo no es una cadena en serie; la duración es la ruta crítica (ver variante_c)"
+  },
+  "variante_c": {
+    "entrada": {
+      "n": 50,
+      "m": 51,
+      "B": 110,
+      "es_cadena": false
+    },
+    "complejidad": "T(n, m) = O(n·(n+m)); sin garantía de optimalidad (docs/04)",
+    "resultado": {
+      "etapas_aceleradas": [
+        2,
+        4,
+        8,
+        11,
+        14,
+        22,
+        23,
+        24,
+        29,
+        37,
+        42,
+        44,
+        46,
+        50
+      ],
+      "costo_usado": 106,
+      "duracion_inicial": 442,
+      "duracion_final": 369,
+      "ruta_critica_inicial": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        50
+      ],
+      "ruta_critica_final": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        50
+      ],
+      "etapas_aceleradas_nombres": [
+        "E02",
+        "E04",
+        "E08",
+        "E11",
+        "E14",
+        "E22",
+        "E23",
+        "E24",
+        "E29",
+        "E37",
+        "E42",
+        "E44",
+        "E46",
+        "E50"
+      ],
+      "ruta_critica_inicial_nombres": [
+        "E01",
+        "E02",
+        "E03",
+        "E04",
+        "E05",
+        "E06",
+        "E07",
+        "E08",
+        "E09",
+        "E10",
+        "E11",
+        "E12",
+        "E13",
+        "E14",
+        "E15",
+        "E16",
+        "E50"
+      ],
+      "ruta_critica_final_nombres": [
+        "E01",
+        "E02",
+        "E03",
+        "E04",
+        "E05",
+        "E06",
+        "E07",
+        "E08",
+        "E09",
+        "E10",
+        "E11",
+        "E12",
+        "E13",
+        "E14",
+        "E15",
+        "E16",
+        "E50"
+      ]
+    },
+    "traza": {
+      "pasos": [
+        {
+          "paso": 1,
+          "etapa": 2,
+          "ruta_critica_tras": 442
+        },
+        {
+          "paso": 2,
+          "etapa": 24,
+          "ruta_critica_tras": 442
+        },
+        {
+          "paso": 3,
+          "etapa": 37,
+          "ruta_critica_tras": 431
+        },
+        {
+          "paso": 4,
+          "etapa": 14,
+          "ruta_critica_tras": 426
+        },
+        {
+          "paso": 5,
+          "etapa": 46,
+          "ruta_critica_tras": 420
+        },
+        {
+          "paso": 6,
+          "etapa": 50,
+          "ruta_critica_tras": 411
+        },
+        {
+          "paso": 7,
+          "etapa": 11,
+          "ruta_critica_tras": 411
+        },
+        {
+          "paso": 8,
+          "etapa": 23,
+          "ruta_critica_tras": 396
+        },
+        {
+          "paso": 9,
+          "etapa": 44,
+          "ruta_critica_tras": 391
+        },
+        {
+          "paso": 10,
+          "etapa": 8,
+          "ruta_critica_tras": 382
+        },
+        {
+          "paso": 11,
+          "etapa": 29,
+          "ruta_critica_tras": 377
+        },
+        {
+          "paso": 12,
+          "etapa": 42,
+          "ruta_critica_tras": 374
+        },
+        {
+          "paso": 13,
+          "etapa": 22,
+          "ruta_critica_tras": 373
+        },
+        {
+          "paso": 14,
+          "etapa": 4,
+          "ruta_critica_tras": 369
+        }
+      ]
+    },
+    "tiempo_s": 0.0009237390040652826,
+    "tiempo_min_s": 0.0005938079993939027,
+    "tiempo_max_s": 0.001065321994246915,
+    "repeticiones": 7,
+    "tiempos_s": [
+      0.0009237390040652826,
+      0.001014560999465175,
+      0.001065321994246915,
+      0.00100071300403215,
+      0.0006566299998667091,
+      0.0005938079993939027,
+      0.0006107939989306033
+    ],
+    "reglas": [
+      {
+        "regla": 1,
+        "etapas_aceleradas": [
+          4,
+          8,
+          11,
+          14,
+          15,
+          22,
+          23,
+          24,
+          29,
+          37,
+          42,
+          44,
+          46,
+          50
+        ],
+        "costo_usado": 110,
+        "duracion_final": 365,
+        "cambios": [
+          [
+            2,
+            15,
+            365
+          ]
+        ],
+        "planes": [],
+        "tiempo_s": 0.001340151997283101,
+        "tiempo_min_s": 0.0010519100032979622,
+        "tiempo_max_s": 0.0019192580075468868,
+        "repeticiones": 7,
+        "tiempos_s": [
+          0.0019192580075468868,
+          0.0017129870102507994,
+          0.0012750860041705891,
+          0.0013851639960194007,
+          0.001307243001065217,
+          0.0010519100032979622,
+          0.001340151997283101
+        ]
+      },
+      {
+        "regla": 2,
+        "etapas_aceleradas": [
+          2,
+          4,
+          11,
+          12,
+          14,
+          15,
+          23,
+          24,
+          29,
+          30,
+          37,
+          42,
+          44,
+          46,
+          50
+        ],
+        "costo_usado": 109,
+        "duracion_final": 364,
+        "cambios": [],
+        "planes": [
+          [
+            [
+              2,
+              4,
+              11,
+              12,
+              14,
+              15,
+              23,
+              24,
+              29,
+              30,
+              37,
+              42,
+              44,
+              46,
+              50
+            ],
+            109,
+            364
+          ],
+          [
+            [
+              2,
+              4,
+              6,
+              11,
+              14,
+              15,
+              23,
+              24,
+              29,
+              30,
+              37,
+              42,
+              44,
+              46,
+              50
+            ],
+            110,
+            364
+          ]
+        ],
+        "tiempo_s": 0.001453628996387124,
+        "tiempo_min_s": 0.0011712569976225495,
+        "tiempo_max_s": 0.0020650749938795343,
+        "repeticiones": 7,
+        "tiempos_s": [
+          0.0015036549884825945,
+          0.0020650749938795343,
+          0.0013792030076729134,
+          0.0011712569976225495,
+          0.0012598009925568476,
+          0.001732318996801041,
+          0.001453628996387124
+        ]
+      },
+      {
+        "regla": 3,
+        "etapas_aceleradas": [
+          50
+        ],
+        "costo_usado": 6,
+        "duracion_final": 433,
+        "cambios": [],
+        "planes": [
+          [
+            [
+              1,
+              2,
+              24
+            ],
+            32,
+            434
+          ],
+          [
+            [
+              50
+            ],
+            6,
+            433
+          ]
+        ],
+        "tiempo_s": 0.00017800299974624068,
+        "tiempo_min_s": 0.00015949500084389,
+        "tiempo_max_s": 0.00026922499819193035,
+        "repeticiones": 7,
+        "tiempos_s": [
+          0.0002526319876778871,
+          0.00026922499819193035,
+          0.00018404900038149208,
+          0.00016699499974492937,
+          0.00015949500084389,
+          0.00017058500088751316,
+          0.00017800299974624068
+        ]
+      }
+    ],
+    "verificacion": {
+      "metodo": "exacto",
+      "omitida": "n = 50 > 16"
+    }
+  },
+  "parte2": {
+    "entrada": {
+      "interacciones": 50,
+      "categorias": 1,
+      "variante": "Parte 2",
+      "d": 1
+    },
+    "complejidad": "factibilidad O(n·r); T(n, r) = O(n·r·min(n, r))",
+    "cota": "G ≤ H_d · óptimo (Johnson 1974; Chvátal 1979)",
+    "H_d": 1.0,
+    "H_r": 1.0,
+    "tiempo_s": 1.002600765787065e-05,
+    "tiempo_min_s": 9.390991181135178e-06,
+    "tiempo_max_s": 4.4396991143003106e-05,
+    "repeticiones": 7,
+    "tiempos_s": [
+      4.4396991143003106e-05,
+      1.4552002539858222e-05,
+      1.0501011274755001e-05,
+      1.002600765787065e-05,
+      9.892988600768149e-06,
+      9.826006134971976e-06,
+      9.390991181135178e-06
+    ],
+    "factible": true,
+    "resultado": {
+      "interacciones_auditadas": [
+        1
+      ],
+      "orden_de_eleccion": [
+        1
+      ],
+      "cantidad": 1,
+      "costo_total": 1,
+      "categorias_cubiertas": 1,
+      "categorias_totales": 1,
+      "cobertura_completa": true,
+      "interacciones_auditadas_nombres": [
+        "E01"
+      ]
+    },
+    "traza": {
+      "pasos": [
+        {
+          "paso": 1,
+          "interaccion": 1,
+          "categorias_nuevas": [
+            1
+          ],
+          "n_nuevas": 1,
+          "costo_a": 1,
+          "costo_acumulado": 1,
+          "categorias_cubiertas": 1,
+          "categorias_pendientes": 0
+        }
+      ]
+    },
+    "verificacion": {
+      "metodo": "exacto por DP sobre máscaras de categorías, O(n·2^r) con r = 1",
+      "optimo": 1,
+      "optimo_interacciones": [
+        1
+      ],
+      "razon_voraz_sobre_optimo": 1.0,
+      "cumple_cota_Hd": true,
+      "optimo_interacciones_nombres": [
+        "E01"
+      ]
+    }
+  },
+  "variante_a1": {
+    "entrada": {
+      "interacciones": 50,
+      "categorias": 1,
+      "variante": "A1 (costos)",
+      "d": 1
+    },
+    "complejidad": "factibilidad O(n·r); T(n, r) = O(n·r·min(n, r))",
+    "cota": "G ≤ H_d · óptimo (Chvátal, 1979)",
+    "H_d": 1.0,
+    "H_r": 1.0,
+    "tiempo_s": 2.163299359381199e-05,
+    "tiempo_min_s": 2.109300112351775e-05,
+    "tiempo_max_s": 6.545099313370883e-05,
+    "repeticiones": 7,
+    "tiempos_s": [
+      6.545099313370883e-05,
+      2.626200148370117e-05,
+      2.1514992113225162e-05,
+      2.163299359381199e-05,
+      2.1198007743805647e-05,
+      2.2136999177746475e-05,
+      2.109300112351775e-05
+    ],
+    "factible": true,
+    "resultado": {
+      "interacciones_auditadas": [
+        1
+      ],
+      "orden_de_eleccion": [
+        1
+      ],
+      "cantidad": 1,
+      "costo_total": 1,
+      "categorias_cubiertas": 1,
+      "categorias_totales": 1,
+      "cobertura_completa": true,
+      "interacciones_auditadas_nombres": [
+        "E01 completa"
+      ]
+    },
+    "traza": {
+      "pasos": [
+        {
+          "paso": 1,
+          "interaccion": 1,
+          "categorias_nuevas": [
+            1
+          ],
+          "n_nuevas": 1,
+          "costo_a": 1,
+          "costo_acumulado": 1,
+          "categorias_cubiertas": 1,
+          "categorias_pendientes": 0,
+          "razon_a_sobre_nuevas": 1.0
+        }
+      ]
+    },
+    "verificacion": {
+      "metodo": "exacto por DP sobre máscaras de categorías, O(n·2^r) con r = 1",
+      "optimo": 1,
+      "optimo_interacciones": [
+        1
+      ],
+      "razon_voraz_sobre_optimo": 1.0,
+      "cumple_cota_Hd": true,
+      "optimo_interacciones_nombres": [
+        "E01 completa"
+      ]
+    }
+  },
+  "nombres": {
+    "etapas": [
+      "E01",
+      "E02",
+      "E03",
+      "E04",
+      "E05",
+      "E06",
+      "E07",
+      "E08",
+      "E09",
+      "E10",
+      "E11",
+      "E12",
+      "E13",
+      "E14",
+      "E15",
+      "E16",
+      "E17",
+      "E18",
+      "E19",
+      "E20",
+      "E21",
+      "E22",
+      "E23",
+      "E24",
+      "E25",
+      "E26",
+      "E27",
+      "E28",
+      "E29",
+      "E30",
+      "E31",
+      "E32",
+      "E33",
+      "E34",
+      "E35",
+      "E36",
+      "E37",
+      "E38",
+      "E39",
+      "E40",
+      "E41",
+      "E42",
+      "E43",
+      "E44",
+      "E45",
+      "E46",
+      "E47",
+      "E48",
+      "E49",
+      "E50"
+    ],
+    "interacciones": [
+      "E01",
+      "E02",
+      "E03",
+      "E04",
+      "E05",
+      "E06",
+      "E07",
+      "E08",
+      "E09",
+      "E10",
+      "E11",
+      "E12",
+      "E13",
+      "E14",
+      "E15",
+      "E16",
+      "E17",
+      "E18",
+      "E19",
+      "E20",
+      "E21",
+      "E22",
+      "E23",
+      "E24",
+      "E25",
+      "E26",
+      "E27",
+      "E28",
+      "E29",
+      "E30",
+      "E31",
+      "E32",
+      "E33",
+      "E34",
+      "E35",
+      "E36",
+      "E37",
+      "E38",
+      "E39",
+      "E40",
+      "E41",
+      "E42",
+      "E43",
+      "E44",
+      "E45",
+      "E46",
+      "E47",
+      "E48",
+      "E49",
+      "E50"
+    ],
+    "variaciones": [
+      "E01 completa",
+      "E02 completa",
+      "E03 completa",
+      "E04 completa",
+      "E05 completa",
+      "E06 completa",
+      "E07 completa",
+      "E08 completa",
+      "E09 completa",
+      "E10 completa",
+      "E11 completa",
+      "E12 completa",
+      "E13 completa",
+      "E14 completa",
+      "E15 completa",
+      "E16 completa",
+      "E17 completa",
+      "E18 completa",
+      "E19 completa",
+      "E20 completa",
+      "E21 completa",
+      "E22 completa",
+      "E23 completa",
+      "E24 completa",
+      "E25 completa",
+      "E26 completa",
+      "E27 completa",
+      "E28 completa",
+      "E29 completa",
+      "E30 completa",
+      "E31 completa",
+      "E32 completa",
+      "E33 completa",
+      "E34 completa",
+      "E35 completa",
+      "E36 completa",
+      "E37 completa",
+      "E38 completa",
+      "E39 completa",
+      "E40 completa",
+      "E41 completa",
+      "E42 completa",
+      "E43 completa",
+      "E44 completa",
+      "E45 completa",
+      "E46 completa",
+      "E47 completa",
+      "E48 completa",
+      "E49 completa",
+      "E50 completa"
+    ],
+    "categorias": [
+      "R1"
+    ]
+  }
+}

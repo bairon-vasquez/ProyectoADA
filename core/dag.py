@@ -10,7 +10,7 @@ T(n, m) en docs/03_eficiencia_exactos.md. Ciclos explícitos, sin numpy.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from core.instancias import InstanciaDAG
 
@@ -46,6 +46,8 @@ class SolucionDAG:
     camino_inicial: tuple[int, ...]
     camino_final: tuple[int, ...]
     pasos: tuple[tuple[int, int], ...] = ()
+    cambios: tuple[tuple[int, int, int], ...] = ()  # regla 1: (sale, entra, L)
+    planes: tuple[tuple[tuple[int, ...], int, int], ...] = ()  # reglas 2 y 3: (aceleradas, costo, L)
 
 
 def preparar_dag(n: int, aristas: tuple[tuple[int, int], ...]) -> PrepDAG:
@@ -157,35 +159,131 @@ def dag_exacto(inst: InstanciaDAG) -> SolucionDAG:
     return _armar_solucion(inst, mejor_x, prep, inicial)
 
 
-def dag_heuristica(inst: InstanciaDAG) -> SolucionDAG:
-    """Heurística iterativa: acelerar en la ruta crítica la etapa con mejor d_i/c_i y recalcular.
+def _candidatas(inst: InstanciaDAG, x: list[int], camino: tuple[int, ...],
+                restante: int, permitidas: range) -> list[int]:
+    """Las DOS etapas de la ruta crítica con mejor d_i/c_i que caben. T = O(n).
 
-    En cada iteración: (1) calcular la ruta crítica, (2) entre sus etapas aún no
-    aceleradas, con d_i > 0 y c_i ≤ presupuesto restante, elegir la de mayor
-    d_i/c_i (comparación por productos cruzados; desempate: menor índice),
-    (3) acelerarla. Termina cuando no hay candidata.
-    Cada iteración acelera una etapa distinta ⇒ ≤ n iteraciones de O(n + m):
-    T(n, m) = O(n · (n + m)). No tiene garantía de optimalidad (docs/04).
+    Comparación por productos cruzados; en empate gana la que va antes en la ruta.
     """
-    n = inst.n  # O(1)
-    prep = preparar_dag(n, inst.aristas)  # O(n + m)
-    x = [0] * n  # O(n)
+    mejores: list[int] = []
+    for i in camino:  # ≤ n iteraciones
+        if x[i] == 0 and inst.d[i] > 0 and inst.c[i] <= restante and i in permitidas:  # O(1)
+            k = 0
+            while k < len(mejores) and inst.d[i] * inst.c[mejores[k]] <= inst.d[mejores[k]] * inst.c[i]:  # ≤ 2
+                k += 1
+            mejores.insert(k, i)  # O(1): la lista tiene a lo sumo 3
+            del mejores[2:]
+    return mejores
+
+
+def _voraz(inst: InstanciaDAG, prep: PrepDAG, permitidas: range):
+    """Heurística entregada, restringida a ``permitidas``. T(n, m) = O(n·(n+m))."""
+    x = [0] * inst.n  # O(n)
     restante = inst.B  # O(1)
-    inicial = ruta_critica(inst, x, prep)  # O(n + m)
-    ruta = inicial
+    ruta = ruta_critica(inst, x, prep)  # O(n + m)
     pasos: list[tuple[int, int]] = []
     while True:  # ≤ n iteraciones: cada una acelera una etapa nueva
-        mejor = -1  # O(1)
-        for i in ruta.camino:  # ≤ n iteraciones
-            if x[i] == 0 and inst.d[i] > 0 and inst.c[i] <= restante:  # O(1)
-                if mejor == -1 or inst.d[i] * inst.c[mejor] > inst.d[mejor] * inst.c[i]:  # O(1)
-                    mejor = i
-        # elegir candidata: O(n)
-        if mejor == -1:
+        mejores = _candidatas(inst, x, ruta.camino, restante, permitidas)  # O(n)
+        if not mejores:
             break
-        x[mejor] = 1  # O(1)
-        restante -= inst.c[mejor]  # O(1)
+        x[mejores[0]] = 1  # O(1)
+        restante -= inst.c[mejores[0]]  # O(1)
         ruta = ruta_critica(inst, x, prep)  # O(n + m): la ruta crítica puede cambiar
-        pasos.append((mejor, ruta.longitud))
-    # Total: n · O(n + m) = O(n·(n + m))
-    return _armar_solucion(inst, x, prep, inicial, tuple(pasos))
+        pasos.append((mejores[0], ruta.longitud))
+    return x, restante, tuple(pasos)  # n · O(n + m)
+
+
+def _resumen(inst: InstanciaDAG, x: list[int], L: int) -> tuple[tuple[int, ...], int, int]:
+    aceleradas = tuple(i for i in range(inst.n) if x[i] == 1)
+    return aceleradas, sum(inst.c[i] for i in aceleradas), L
+
+
+def dag_heuristica(inst: InstanciaDAG, regla: int = 0) -> SolucionDAG:
+    """Heurística iterativa: acelerar en la ruta crítica la etapa con mejor d_i/c_i y recalcular.
+
+    ``regla`` cambia cómo se elige la etapa (sustentación individual):
+
+    - 0: la heurística entregada. T = O(n·(n+m)).
+    - 1: sobre el plan voraz, quitar una etapa acelerada y poner otra de la ruta crítica
+      que quepa en B; se acepta si la duración baja, hasta que ningún cambio la baje.
+      Cada pasada prueba ≤ n² cambios de O(n+m) y hay k mejoras, k ≤ Σd_i (L es entera
+      y baja en cada una): T = O((k+1)·n²·(n+m)).
+    - 2: se siguen DOS planes. En cada paso cada plan se extiende con sus dos etapas de
+      mejor d_i/c_i y sobreviven los dos de menor (duración, costo). ≤ n pasos, ≤ 4
+      extensiones de O(n+m): T = O(n·(n+m)).
+    - 3: las etapas se parten en dos mitades por índice; la heurística corre en cada una
+      con todo B y se devuelve la de menor duración. T = O(n·(n+m)).
+
+    Ninguna tiene garantía de optimalidad.
+    """
+    if regla not in (0, 1, 2, 3):
+        raise ValueError("regla debe ser 0, 1, 2 o 3")
+    n = inst.n  # O(1)
+    prep = preparar_dag(n, inst.aristas)  # O(n + m)
+    inicial = ruta_critica(inst, [0] * n, prep)  # O(n + m)
+    todas = range(n)
+    cambios: list[tuple[int, int, int]] = []
+    planes: list[tuple[tuple[int, ...], int, int]] = []
+
+    if regla in (0, 1):
+        x, restante, pasos = _voraz(inst, prep, todas)  # O(n·(n+m))
+
+    if regla == 1:
+        mejoro = True
+        while mejoro:  # k + 1 pasadas
+            mejoro = False
+            ruta = ruta_critica(inst, x, prep)  # O(n + m)
+            for sale in [i for i in todas if x[i] == 1]:  # ≤ n
+                for entra in ruta.camino:  # ≤ n
+                    if x[entra] == 1 or inst.c[entra] > restante + inst.c[sale]:  # O(1)
+                        continue
+                    x[sale], x[entra] = 0, 1  # O(1): probar el cambio
+                    L = ruta_critica(inst, x, prep).longitud  # O(n + m)
+                    if L < ruta.longitud:  # se acepta
+                        restante += inst.c[sale] - inst.c[entra]
+                        cambios.append((sale, entra, L))
+                        mejoro = True
+                        break
+                    x[sale], x[entra] = 1, 0  # O(1): deshacer
+                if mejoro:
+                    break
+
+    elif regla == 2:
+        # Un plan es (L, costo, x, pasos).
+        haz = [(inicial.longitud, 0, [0] * n, ())]
+        while True:  # ≤ n pasos
+            nuevos = []
+            extendido = False
+            for L, costo, xp, pp in haz:  # ≤ 2 planes
+                ruta = ruta_critica(inst, xp, prep)  # O(n + m)
+                mejores = _candidatas(inst, xp, ruta.camino, inst.B - costo, todas)  # O(n)
+                if not mejores:  # plan terminado: sigue compitiendo
+                    nuevos.append((L, costo, xp, pp))
+                    continue
+                for i in mejores:  # ≤ 2
+                    y = list(xp)  # O(n)
+                    y[i] = 1
+                    Ly = ruta_critica(inst, y, prep).longitud  # O(n + m)
+                    nuevos.append((Ly, costo + inst.c[i], y, pp + ((i, Ly),)))
+                    extendido = True
+            nuevos.sort(key=lambda q: (q[0], q[1]))  # ≤ 4 elementos: O(1) comparaciones
+            haz = []
+            for q in nuevos:  # los dos mejores planes DISTINTOS
+                if len(haz) < 2 and all(q[2] != h[2] for h in haz):  # O(n)
+                    haz.append(q)
+            if not extendido:
+                break
+        planes = [_resumen(inst, q[2], q[0]) for q in haz]
+        x, pasos = haz[0][2], haz[0][3]
+
+    elif regla == 3:
+        resultados = []
+        for mitad in (range(n // 2), range(n // 2, n)):  # 2 corridas de O(n·(n+m))
+            xm, _, pm = _voraz(inst, prep, mitad)
+            L = ruta_critica(inst, xm, prep).longitud
+            planes.append(_resumen(inst, xm, L))
+            resultados.append((L, planes[-1][1], len(resultados), xm, pm))
+        _, _, _, x, pasos = min(resultados)
+
+    sol = _armar_solucion(inst, x, prep, inicial, pasos)
+    return replace(sol, cambios=tuple(cambios), planes=tuple(planes))

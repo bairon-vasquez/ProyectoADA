@@ -166,6 +166,19 @@ def test_dag_heuristica_factible_y_no_mejor_que_exacto(semilla):
     assert exacto.duracion <= exacto.duracion_inicial
 
 
+@pytest.mark.parametrize("regla", (1, 2, 3))
+@pytest.mark.parametrize("semilla", range(30))
+def test_dag_reglas_factibles_y_no_mejores_que_exacto(semilla, regla):
+    n = 3 + semilla % 9
+    m = min(n * (n - 1) // 2, n + semilla % 8)
+    inst = generar_dag(n, m, semilla=semilla, fraccion_presupuesto=0.2 + 0.1 * (semilla % 4))
+    sol = dag_heuristica(inst, regla)
+    assert sol.costo <= inst.B
+    assert dag_exacto(inst).duracion <= sol.duracion <= sol.duracion_inicial
+    if regla == 1:  # solo acepta cambios que bajan la duración
+        assert sol.duracion <= dag_heuristica(inst).duracion
+
+
 # --------------------------------------------------------------- B: combinado
 
 # 2 etapas, 3 interacciones. Cubrir todo cuesta 3 (S_0 + S_1); sobran B-3 = 2 para acelerar.

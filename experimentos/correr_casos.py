@@ -242,6 +242,13 @@ def resolver_variante_c(caso: Caso, repeticiones: int) -> dict[str, Any]:
                             for k, (i, L) in enumerate(sol.pasos, start=1)]},
         **_tiempos(tiempos),
     }
+    out["reglas"] = []
+    for regla in (1, 2, 3):  # sustentación individual: misma instancia, otra forma de elegir
+        t_regla, s = medir(lambda: dag_heuristica(inst, regla), repeticiones)
+        out["reglas"].append({
+            "regla": regla, "etapas_aceleradas": [i + 1 for i in s.aceleradas], "costo_usado": s.costo,
+            "duracion_final": s.duracion, "cambios": [[a + 1, b + 1, L] for a, b, L in s.cambios],
+            "planes": [[[i + 1 for i in ac], c, L] for ac, c, L in s.planes], **_tiempos(t_regla)})
     if caso.es_cadena:
         mochila = mochila_dp(ch)
         out["verificacion"] = {"metodo": "Mochila (óptimo en una cadena)", "duracion_optima": mochila.duracion,
@@ -423,6 +430,19 @@ def traza_markdown(res: dict[str, Any]) -> str:
         else:
             L += ["", f"- Verificación omitida ({v['omitida']})."]
         L.append("")
+        nombres = {1: "intercambio", 2: "dos planes", 3: "dos mitades"}
+        for q in vc.get("reglas", []):
+            L += [f"### Regla {q['regla']} ({nombres[q['regla']]})", "",
+                  f"- **Etapas aceleradas: {_lista_n(res, 'etapas', q['etapas_aceleradas'])}** · costo "
+                  f"{q['costo_usado']} / {e['B']} · duración final **{q['duracion_final']}** "
+                  f"(original: {r['duracion_final']}) · tiempo {q['tiempo_s']:.6f} s."]
+            L += [f"- Cambio aceptado: sale {_nom(res, 'etapas', a)}, entra {_nom(res, 'etapas', b)} → {d}."
+                  for a, b, d in q["cambios"]]
+            if q["regla"] == 1 and not q["cambios"]:
+                L.append("- Ningún intercambio baja la duración.")
+            L += [f"- Plan {k}: {_lista_n(res, 'etapas', ac)} · costo {c} · duración {d}."
+                  for k, (ac, c, d) in enumerate(q["planes"], start=1)]
+            L.append("")
     vb = res.get("variante_b")
     if vb:
         L += ["## Variante B — presupuesto conjunto (la auditoría cubre todo; el resto acelera)", "",
